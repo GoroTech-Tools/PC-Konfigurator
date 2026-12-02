@@ -39,8 +39,14 @@ class ConfigureWindowsSettingsTests(unittest.TestCase):
         documented_values = []
         extra_values = []
         taskbar_refresh = []
+        quick_access_sync = []
 
         with (
+            patch.object(
+                office_configurator_module,
+                "sync_custom_quick_access",
+                side_effect=lambda path: quick_access_sync.append(path) or (True, None),
+            ),
             patch.object(office_configurator_module, "pin_desktop_to_quick_access", return_value=(True, None)),
             patch.object(
                 configurator,
@@ -62,12 +68,18 @@ class ConfigureWindowsSettingsTests(unittest.TestCase):
                 side_effect=lambda: taskbar_refresh.append(True) or True,
             ),
         ):
-            result = configurator.configure_windows_settings()
+            result = configurator.configure_windows_settings(target_path="/selected")
 
         advanced_path = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced"
         start_path = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Start"
         search_path = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Search"
         self.assertTrue(result["success"])
+        self.assertEqual(
+            quick_access_sync,
+            [
+                (pathlib.Path("/selected") / "Datei-Vorlagen" / "Sonstiges" / "Explorer-Schnellzugriff")
+            ],
+        )
         self.assertIn(
             (advanced_path, "SearchboxTaskbarMode", 1, "windows_show_search_icon"),
             documented_values,

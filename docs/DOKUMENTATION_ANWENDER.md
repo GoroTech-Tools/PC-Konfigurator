@@ -59,6 +59,9 @@ Beim Anwenden der Windows-Einstellungen wird der Desktop-Ordner des aktuellen
 Benutzers außerdem an den Explorer-Schnellzugriff angeheftet. Der Ordnerpfad wird
 aus den Windows-Benutzereinstellungen ermittelt; eine OneDrive-Umleitung wird
 daher berücksichtigt.
+Weitere angeheftete Ordner werden in `Datei-Vorlagen\Sonstiges\Explorer-Schnellzugriff`
+als Verknüpfungen gesichert und bei Bedarf wieder angeheftet. Die Desktop-Verknüpfung
+des aktuellen Benutzers wird dabei nicht in die Sicherung übernommen.
 
 Hinweis: Der gewählte Startmenü-Modus wird dauerhaft gespeichert und beim nächsten
 Start still in die Registry geschrieben (Benutzerkontext, ohne Adminrechte). Der
