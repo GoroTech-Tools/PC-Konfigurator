@@ -14,7 +14,7 @@ import logging
 import shutil
 import time
 from user_paths import get_documents_directory
-from quick_access import pin_desktop_to_quick_access
+from quick_access import pin_desktop_to_quick_access, sync_custom_quick_access
 import subprocess
 import re
 from pathlib import Path
@@ -286,6 +286,7 @@ class OfficeConfigurator:
                     show_hidden_items=show_hidden_items,
                     taskbar_alignment=taskbar_alignment,
                     show_taskbar_labels=show_taskbar_labels,
+                    target_path=target_path,
                 )
                 hidden_items_mode_label = "standardmäßig anzeigen" if show_hidden_items else "standardmäßig ausblenden"
                 windows_warning = windows_result.get("warning")
@@ -1064,10 +1065,27 @@ class OfficeConfigurator:
         show_hidden_items: bool = True,
         taskbar_alignment: str = "Center",
         show_taskbar_labels: bool = False,
+        target_path: str = "",
     ):
         """Windows-Explorer- und Taskleisten-Defaults konfigurieren."""
         try:
             self.logger.info("Windows-Einstellungen werden konfiguriert...")
+            quick_access_directory = (
+                Path(self._get_datei_vorlagen_path(target_path))
+                / "Sonstiges"
+                / "Explorer-Schnellzugriff"
+            )
+            quick_access_synced, quick_access_sync_error = sync_custom_quick_access(
+                quick_access_directory
+            )
+            if quick_access_synced:
+                self.logger.info("Explorer-Schnellzugriff wurde mit der Sicherung synchronisiert.")
+            else:
+                self.logger.warning(
+                    "Explorer-Schnellzugriff konnte nicht synchronisiert werden: %s",
+                    quick_access_sync_error,
+                )
+
             desktop_pinned, desktop_pin_error = pin_desktop_to_quick_access()
             pin_warning = None
             if desktop_pinned:
