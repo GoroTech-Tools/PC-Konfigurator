@@ -11,6 +11,32 @@ from file_sync import FileSync
 
 
 class RobocopyCompletenessTests(unittest.TestCase):
+    def test_interrupted_robocopy_uses_python_fallback(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = pathlib.Path(temp_dir)
+            source = root / "source"
+            target = root / "target"
+            source.mkdir()
+            target.mkdir()
+
+            with patch.dict("os.environ", {"PCONFIG_RUNTIME_ROOT": temp_dir}):
+                with patch(
+                    "file_sync.subprocess.run",
+                    return_value=types.SimpleNamespace(
+                        returncode=0xC000013A, stdout="", stderr=""
+                    ),
+                ):
+                    with patch.object(
+                        FileSync,
+                        "_sync_with_python",
+                        return_value={"success": True, "message": "fallback"},
+                    ) as fallback:
+                        result = FileSync()._sync_with_robocopy(source, target)
+
+        fallback.assert_called_once_with(source, target)
+        self.assertTrue(result["success"])
+        self.assertEqual(result["robocopy_exit_code"], 0xC000013A)
+
     def test_reports_source_files_missing_after_successful_robocopy(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = pathlib.Path(temp_dir)
