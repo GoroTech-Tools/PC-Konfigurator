@@ -85,6 +85,14 @@ def run_full_configuration_flow(
             append_status(f"   ⚠️ Datei-Vorlagen-Synchronisation fehlgeschlagen: {sync_result.get('error', 'Unbekannter Fehler')}\n")
             overall_success = False
 
+        ablage_result = sync_result.get("ablage", {})
+        if ablage_result.get("performed"):
+            if ablage_result.get("success"):
+                append_status(f"   ✅ Ablagesystem bereitgestellt: {ablage_result.get('message', 'kopiert')}\n")
+            else:
+                append_status(f"   ⚠️ Ablagesystem konnte nicht bereitgestellt werden: {ablage_result.get('error', 'Unbekannter Fehler')}\n")
+                overall_success = False
+
         advance_step("4. Alle Schriften aus dem Fonts-Ordner installieren...\n")
         root_update()
         font_result = install_all_fonts()
@@ -327,6 +335,7 @@ def run_office_configuration_flow(
     """Office-only-Ausführung (ohne Windows-Teilkonfiguration)."""
     try:
         uncritical_error = False
+        ablage_failed = False
         office_settings = get_office_settings_from_gui()
 
         advance_step("1. Datei-Vorlagen zurücksetzen (falls aktiviert)...\n")
@@ -362,6 +371,13 @@ def run_office_configuration_flow(
                 uncritical_error = True
         else:
             append_status(f"⚠️ Datei-Vorlagen-Synchronisation fehlgeschlagen: {sync_result.get('error', 'Unbekannter Fehler')}\n")
+        ablage_result = sync_result.get("ablage", {})
+        if ablage_result.get("performed"):
+            if ablage_result.get("success"):
+                append_status(f"✅ Ablagesystem bereitgestellt: {ablage_result.get('message', 'kopiert')}\n")
+            else:
+                append_status(f"⚠️ Ablagesystem konnte nicht bereitgestellt werden: {ablage_result.get('error', 'Unbekannter Fehler')}\n")
+                ablage_failed = True
         root_update()
 
         advance_step("3. Schriften installieren...\n")
@@ -440,7 +456,7 @@ def run_office_configuration_flow(
             advance_step("7. Abschluss...\n")
             append_status("Office-Konfiguration abgeschlossen!\n")
             add_registry_restart_notice()
-            finish_progress(success=True, uncritical_error=uncritical_error)
+            finish_progress(success=not ablage_failed, uncritical_error=uncritical_error)
         else:
             append_status(f"Fehler: {result.get('error', 'Unbekannter Fehler')}\n")
             finish_progress(success=False, uncritical_error=uncritical_error)
