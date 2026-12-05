@@ -13,6 +13,7 @@ def build_configuration_tab(
     advanced_mode,
     use_documents_var,
     target_drive_var,
+    include_file_storage_var,
     startmenu_mode_var,
     corporate_design_var,
     hidden_items_mode_var,
@@ -96,6 +97,34 @@ def build_configuration_tab(
         variable=use_documents_var,
         value=True,
     ).pack(anchor="w", padx=6, pady=(4, 6))
+
+    storage_card = ctk.CTkFrame(page, corner_radius=10, **CARD_STYLE)
+    storage_card.pack(fill="x", padx=4, pady=(0, 6))
+    ctk.CTkLabel(
+        storage_card,
+        text="Ablagesystem",
+        font=ctk.CTkFont(size=15, weight="bold"),
+        text_color=CARD_TITLE_COLOR,
+    ).pack(anchor="w", padx=14, pady=(10, 3))
+    ctk.CTkLabel(
+        storage_card,
+        text="Wählen Sie aus, ob Ihnen neben den Datei-Vorlagen ein Ablagesystem für Ihre Dateien zur Verfügung gestellt werden soll.",
+        justify="left",
+        wraplength=960,
+        text_color=("#4B5563", "#D1D5DB"),
+    ).pack(anchor="w", padx=14, pady=(0, 6))
+    ctk.CTkRadioButton(
+        storage_card,
+        text="Ja",
+        variable=include_file_storage_var,
+        value=True,
+    ).pack(anchor="w", padx=20, pady=2)
+    ctk.CTkRadioButton(
+        storage_card,
+        text="Nein, das mache ich selbst.",
+        variable=include_file_storage_var,
+        value=False,
+    ).pack(anchor="w", padx=20, pady=(2, 10))
 
     startmenu_card = ctk.CTkFrame(top_row, corner_radius=10, **CARD_STYLE)
     startmenu_card.grid(row=0, column=1, sticky="nsew", padx=(5, 0), pady=0)

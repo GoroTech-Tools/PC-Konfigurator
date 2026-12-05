@@ -53,11 +53,13 @@ class ConfigurationTabModeTests(unittest.TestCase):
     def _build_tab(self, advanced_mode):
         root = FakeWidget()
         taskbar_labels_var = object()
+        file_storage_var = object()
         configuration_tab.build_configuration_tab(
             types.SimpleNamespace(tab=lambda _name: root),
             advanced_mode=advanced_mode,
             use_documents_var=object(),
             target_drive_var=object(),
+            include_file_storage_var=file_storage_var,
             startmenu_mode_var=object(),
             corporate_design_var=object(),
             hidden_items_mode_var=object(),
@@ -89,10 +91,16 @@ class ConfigurationTabModeTests(unittest.TestCase):
             for child in widget.children
             if child.text == "Beschriftungen für Symbole anzeigen"
         ]
-        return cards, label_options, taskbar_labels_var
+        storage_options = [
+            child
+            for widget in page.children
+            for child in widget.children
+            if child.text in ("Ja", "Nein, das mache ich selbst.")
+        ]
+        return cards, label_options, taskbar_labels_var, storage_options, file_storage_var
 
     def test_reset_and_edge_sync_cards_are_hidden_in_simple_mode(self):
-        cards, _checkbox, _taskbar_labels_var = self._build_tab(advanced_mode=False)
+        cards, _checkbox, _taskbar_labels_var, _storage_options, _storage_var = self._build_tab(advanced_mode=False)
 
         self.assertEqual(
             {title: card.pack_calls for title, card in cards.items()},
@@ -100,7 +108,7 @@ class ConfigurationTabModeTests(unittest.TestCase):
         )
 
     def test_reset_and_edge_sync_cards_are_visible_in_advanced_mode(self):
-        cards, _checkbox, _taskbar_labels_var = self._build_tab(advanced_mode=True)
+        cards, _checkbox, _taskbar_labels_var, _storage_options, _storage_var = self._build_tab(advanced_mode=True)
 
         self.assertEqual(
             {title: card.pack_calls for title, card in cards.items()},
@@ -108,13 +116,20 @@ class ConfigurationTabModeTests(unittest.TestCase):
         )
 
     def test_taskbar_label_checkbox_uses_setting_variable_and_defaults_off(self):
-        _cards, label_options, taskbar_labels_var = self._build_tab(advanced_mode=False)
+        _cards, label_options, taskbar_labels_var, _storage_options, _storage_var = self._build_tab(advanced_mode=False)
 
         self.assertEqual(len(label_options), 1)
         self.assertEqual(label_options[0].text, "Beschriftungen für Symbole anzeigen")
         self.assertIs(label_options[0].kwargs["variable"], taskbar_labels_var)
         self.assertIs(label_options[0].kwargs["onvalue"], True)
         self.assertIs(label_options[0].kwargs["offvalue"], False)
+
+    def test_file_storage_choices_use_the_setting_variable(self):
+        _cards, _labels, _taskbar_var, storage_options, storage_var = self._build_tab(advanced_mode=False)
+
+        self.assertEqual([option.text for option in storage_options], ["Ja", "Nein, das mache ich selbst."])
+        self.assertTrue(all(option.kwargs["variable"] is storage_var for option in storage_options))
+        self.assertEqual([option.kwargs["value"] for option in storage_options], [True, False])
 
 
 if __name__ == "__main__":

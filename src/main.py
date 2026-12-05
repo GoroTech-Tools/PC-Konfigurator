@@ -317,6 +317,7 @@ class PCKonfiguratorGUI:
                 "ui_mode": self.ui_mode.get(),
                 "target_drive": self.target_drive.get(),
                 "use_documents": bool(self.use_documents.get()),
+                "include_file_storage": bool(self.include_file_storage.get()),
                 "startmenu_mode": self.startmenu_mode.get(),
                 "hidden_items_mode": self.hidden_items_mode.get(),
                 "show_taskbar_labels": bool(self.show_taskbar_labels.get()),
@@ -356,6 +357,7 @@ class PCKonfiguratorGUI:
             self.target_drive.set(target_drive)
 
         self.use_documents.set(bool(settings.get("use_documents", False)))
+        self.include_file_storage.set(bool(settings.get("include_file_storage", False)))
 
         startmenu_mode = str(settings.get("startmenu_mode", "win11")).strip().lower()
         if startmenu_mode in ("win11", "classic"):
@@ -794,6 +796,7 @@ class PCKonfiguratorGUI:
         self.target_drive = tk.StringVar(value="Z:")
         self.ui_mode = tk.StringVar(value="simple")
         self.use_documents = tk.BooleanVar(value=False)
+        self.include_file_storage = tk.BooleanVar(value=False)
         self.startmenu_mode = tk.StringVar(value="win11")
         self.hidden_items_mode = tk.StringVar(value="show")
         self.corporate_design = tk.StringVar(value="INN-tegrativ")
@@ -840,6 +843,7 @@ class PCKonfiguratorGUI:
         # Persistenz bei Änderungen
         self.target_drive.trace_add("write", self._on_setting_changed)
         self.use_documents.trace_add("write", self._on_setting_changed)
+        self.include_file_storage.trace_add("write", self._on_setting_changed)
         self.startmenu_mode.trace_add("write", self._on_startmenu_mode_changed)
         self.hidden_items_mode.trace_add("write", self._on_setting_changed)
         self.show_taskbar_labels.trace_add("write", self._on_setting_changed)
@@ -987,6 +991,7 @@ class PCKonfiguratorGUI:
             advanced_mode=self._is_advanced_mode(),
             use_documents_var=self.use_documents,
             target_drive_var=self.target_drive,
+            include_file_storage_var=self.include_file_storage,
             startmenu_mode_var=self.startmenu_mode,
             corporate_design_var=self.corporate_design,
             hidden_items_mode_var=self.hidden_items_mode,
@@ -1243,7 +1248,8 @@ class PCKonfiguratorGUI:
                         'taskbar_alignment': self.taskbar_alignment.get(),
                         'show_taskbar_labels': bool(self.show_taskbar_labels.get()),
             'target_drive': self.target_drive.get(),
-            'use_documents_folder': self.use_documents.get()
+            'use_documents_folder': self.use_documents.get(),
+            'include_file_storage': bool(self.include_file_storage.get()),
         }
 
     def _get_target_datei_vorlagen_dir(self, office_settings: dict) -> Path:
@@ -1301,8 +1307,17 @@ class PCKonfiguratorGUI:
         """
         try:
             target_dir = self._get_target_datei_vorlagen_dir(office_settings)
+            ablage_result = {"performed": False}
+            if office_settings.get("include_file_storage"):
+                ablage_result = self.file_sync.copy_directory_contents(
+                    self.app_dir / "data" / "Ablage",
+                    target_dir.parent,
+                )
+                ablage_result["performed"] = True
+
             source_dir = self.app_dir / "data" / "Datei-Vorlagen"
             result = self.file_sync.sync_directories(source_dir, target_dir)
+            result["ablage"] = ablage_result
             if not result.get("success"):
                 return result
             building_blocks_result = self._sync_building_blocks_backup(office_settings)

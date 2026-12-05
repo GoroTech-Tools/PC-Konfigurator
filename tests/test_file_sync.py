@@ -33,5 +33,37 @@ class RobocopyCompletenessTests(unittest.TestCase):
         self.assertIn("new folder/new-template.dotx", result["error"])
 
 
+class AblageCopyTests(unittest.TestCase):
+    def test_copies_folder_contents_and_excludes_readme_files(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = pathlib.Path(temp_dir)
+            source = root / "Ablage"
+            (source / "Lernbereiche" / "Unterordner").mkdir(parents=True)
+            (source / "readme.md").mkdir(parents=True)
+            (source / "readme.md" / "keep.txt").write_text("copy")
+            (source / "Lernbereiche" / "readme.md").write_text("skip")
+            (source / "Lernbereiche" / "Unterordner" / "README.MD").write_text("skip")
+            (source / "Lernbereiche" / "Unterordner" / "Aufgabe.docx").write_text("copy")
+            target = root / "Ziel"
+
+            result = FileSync().copy_directory_contents(source, target)
+
+            self.assertTrue(result["success"])
+            self.assertTrue((target / "Lernbereiche" / "Unterordner" / "Aufgabe.docx").is_file())
+            self.assertTrue((target / "Lernbereiche" / "Unterordner").is_dir())
+            self.assertTrue((target / "readme.md" / "keep.txt").is_file())
+            self.assertFalse((target / "Lernbereiche" / "readme.md").exists())
+            self.assertFalse((target / "Lernbereiche" / "Unterordner" / "README.MD").exists())
+
+    def test_rejects_target_inside_source(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            source = pathlib.Path(temp_dir) / "Ablage"
+            source.mkdir()
+
+            result = FileSync().copy_directory_contents(source, source / "Ziel")
+
+        self.assertFalse(result["success"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -96,6 +96,43 @@ class FileSync:
             error_text = describe_filesystem_error(e) if isinstance(e, OSError) else str(e)
             return {"success": False, "error": error_text}
 
+    def copy_directory_contents(self, source_path, target_path):
+        """Kopiert einen Verzeichnisbaum in ein Ziel und lässt readme.md-Dateien aus."""
+        try:
+            source_path = Path(source_path)
+            target_path = Path(target_path)
+
+            if not source_path.is_dir():
+                return {"success": False, "error": f"Quellverzeichnis nicht gefunden: {source_path}"}
+
+            source_resolved = source_path.resolve()
+            target_resolved = target_path.resolve()
+            try:
+                target_resolved.relative_to(source_resolved)
+            except ValueError:
+                pass
+            else:
+                return {"success": False, "error": "Das Zielverzeichnis darf nicht innerhalb der Quelle liegen."}
+
+            def ignore_readme(directory, names):
+                return [
+                    name
+                    for name in names
+                    if name.casefold() == "readme.md" and (Path(directory) / name).is_file()
+                ]
+
+            shutil.copytree(
+                source_path,
+                target_path,
+                dirs_exist_ok=True,
+                ignore=ignore_readme,
+            )
+            return {"success": True, "message": f"Ablagesystem nach {target_path} kopiert."}
+        except Exception as e:
+            self.logger.error(f"Fehler beim Kopieren des Ablagesystems: {e}")
+            error_text = describe_filesystem_error(e) if isinstance(e, OSError) else str(e)
+            return {"success": False, "error": error_text}
+
     def cancel_synchronization(self):
         """Synchronisation abbrechen"""
         self.cancel_sync = True
