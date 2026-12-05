@@ -243,6 +243,13 @@ class FileSync:
                     "exit_code": result.returncode,
                     "output": result.stdout
                 }
+            elif result.returncode == 0xC000013A:
+                self.logger.warning(
+                    "Robocopy wurde unterbrochen; verwende Python-Fallback"
+                )
+                fallback_result = self._sync_with_python(source_path, target_path)
+                fallback_result["robocopy_exit_code"] = result.returncode
+                return fallback_result
             else:
                 self.logger.error(f"Robocopy fehlgeschlagen mit Exit-Code: {result.returncode}")
                 return {
