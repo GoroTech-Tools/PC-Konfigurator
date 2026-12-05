@@ -1,6 +1,7 @@
 # DOKUMENTATION_ANWENDER
 
-**Version:** 3.3.123 (11.10.2026)
+Aktuelles Release und Download: [GitHub Releases](https://github.com/GoroTech-Tools/PC-Konfigurator/releases/latest).
+Diese Anleitung beschreibt den Quellstand des jeweiligen Branches.
 
 > Diese Datei enthält den vollständigen Inhalt der früheren `ANLEITUNG.md` aus dem Projektroot.
 
@@ -41,6 +42,8 @@ _Mermaid-Quelle: `docs/diagramme/anwender_ablauf.mmd`_
 - Als Speicherort entweder ein Laufwerk (z. B. `Z:` für BFW) oder den Windows-Ordner
   „Dokumente“ wählen. Bei „Dokumente“ wird die Laufwerksauswahl deaktiviert; OneDrive-Umleitungen
   werden berücksichtigt.
+- Optional ein Ablagesystem bereitstellen. Dessen Verzeichnisse werden direkt am
+  gewählten Ziel angelegt; `readme.md`-Platzhalter werden nicht mitkopiert.
 - Schriftart und Schriftgröße für Word, Outlook und Excel festlegen
 - Optional im erweiterten Modus: **„Beim nächsten Lauf alle vorhandenen Datei-Vorlagen
   ersetzen“** aktivieren (siehe Abschnitt „Datei-Vorlagen-Bibliothek
@@ -55,13 +58,14 @@ Diese Optionen können anschließend weiterhin einzeln angepasst werden.
 
 ### 3. Windows-Einstellungen
 
-Im Bereich „Individuelle Einstellungen“ stehen zur Verfügung:
+Im Bereich „Windows-Oberfläche“ des Konfiguration-Tabs stehen zur Verfügung:
 
-- **Taskleiste linksbündig ausrichten** (Windows 11)
-- **Klassisches Kontextmenü aktivieren** (Windows 11)
-- **Widgets in Taskleiste ausblenden**
-- **Suchfeld in Taskleiste ausblenden**
-- **Startmenü-Modus umschalten:** `Windows 11 (empfohlen)` oder `Klassisch (Fallback)`
+- Kontextmenü: Windows 11 oder klassisch
+- Ausgeblendete Elemente im Explorer anzeigen oder ausblenden
+- Taskleiste zentriert oder linksbündig ausrichten und Symbolbeschriftungen auswählen
+
+Weitere Einstellungen wie das Ausblenden von Widgets und Suchfeld werden beim
+vollständigen Konfigurationslauf angewendet.
 
 Beim Anwenden der Windows-Einstellungen wird der Desktop-Ordner des aktuellen
 Benutzers außerdem an den Explorer-Schnellzugriff angeheftet. Der Ordnerpfad wird
@@ -75,8 +79,9 @@ Hinweis: Der gewählte Startmenü-Modus wird dauerhaft gespeichert und beim näc
 Start still in die Registry geschrieben (Benutzerkontext, ohne Adminrechte). Der
 Windows-Explorer wird dabei **nicht** neu gestartet — die Wirkung des gesetzten Modus
 tritt beim nächsten Windows-Login automatisch über den Autostart-Guard in Kraft.
-Wird der Modus manuell in der GUI umgeschaltet, startet der Explorer sofort neu,
-damit die Änderung sofort sichtbar wird.
+Auch beim Umschalten in der GUI wird der Explorer nicht automatisch neu gestartet.
+Im erweiterten Modus kann er im Tab „Ausführung“ nach Bestätigung manuell neu
+gestartet werden.
 
 Falls die Taskleiste nach einem Explorer-Neustart nicht sofort erscheint, führt die
 Anwendung automatisch zusätzliche Wiederherstellungsschritte aus. In seltenen Fällen
@@ -203,7 +208,8 @@ andere Formatvorlagen werden nicht verändert.
 **Sicheres Template-Management:**
 
 - Templates werden vor jeder Änderung automatisch gesichert (Backup/Restore)
-- Die ausgewählte Schriftart wird im Benutzerprofil installiert und Office-sicher gesetzt
+- Die mitgelieferten Schriften werden im Benutzerprofil installiert; die
+  ausgewählte Schriftart wird in Office und Vorlagen gesetzt.
 - Keine Korruption der Originaldateien durch `SafeTemplateProcessor`
 - Building Blocks werden im normalen Konfigurationslauf optional synchronisiert;
   Office wird dafür bei aktiviertem Preclose bereits vor der Synchronisation
@@ -214,8 +220,8 @@ andere Formatvorlagen werden nicht verändert.
 
 Diese Sicherung/Wiederherstellung ist **standardmäßig deaktiviert**, da das
 ZIP-Komprimieren größerer Edge-Profile spürbar Zeit kosten kann. Über die
-Checkbox „Edge-Profile synchronisieren“ im Tab „Konfiguration“ lässt sie sich
-bei Bedarf aktivieren; ist sie deaktiviert, wird der entsprechende Schritt im
+Checkbox „Edge-Profile synchronisieren“ im erweiterten Modus des Tabs „Konfiguration“
+lässt sie sich bei Bedarf aktivieren; ist sie deaktiviert, wird der entsprechende Schritt im
 Ablauf übersprungen (Statushinweis „nicht aktiviert“).
 
 Edge-Profile werden ZIP-komprimiert als `Datei-Vorlagen\Sonstiges\Edge-Profile.zip`
@@ -234,8 +240,9 @@ steigender Wartezeit (bis zu ca. 15–20 Sekunden), bevor ein Fehler gemeldet wi
 
 Bei jedem Lauf wird die mitgelieferte Vorlagenbibliothek (Standard-Templates,
 Corporate-Design-Dateien usw.) automatisch mit dem Zielordner `Datei-Vorlagen`
-abgeglichen. Dabei werden nur fehlende oder neuere Dateien ergänzt; bereits
-vorhandene bzw. neuere Dateien im Ziel bleiben unangetastet.
+abgeglichen. Fehlende und gegenüber dem Ziel neuere Quelldateien werden kopiert;
+neuere Zieldateien bleiben erhalten. Eine ältere eigene Änderung kann also
+überschrieben werden.
 
 Im erweiterten Modus steht im Tab „Konfiguration“ zusätzlich die Option
 **„Beim nächsten Lauf alle vorhandenen Datei-Vorlagen ersetzen“** zur Verfügung:
@@ -244,9 +251,9 @@ Im erweiterten Modus steht im Tab „Konfiguration“ zusätzlich die Option
 - Beim Aktivieren erscheint ein Bestätigungsdialog mit dem ausdrücklichen
   Hinweis, dass dabei auch eigene, nachträglich hinzugefügte oder geänderte
   Vorlagendateien im Zielordner unwiderruflich verloren gehen.
-- Wird die Aktion bestätigt, löscht der nächste Lauf den kompletten
-  `Datei-Vorlagen`-Ordner im Ziel und ersetzt ihn 1:1 durch den aktuellen
-  Programmstand.
+- Wird die Aktion bestätigt, ersetzt der nächste Lauf den `Datei-Vorlagen`-Ordner
+  im Ziel durch den aktuellen Programmstand. Die persönliche Building-Blocks-Sicherung
+  wird zuvor gesichert und nach erfolgreichem Ersetzen wiederhergestellt.
 - Die Option gilt als einmalige Aktion und wird nach dem Lauf automatisch
   wieder deaktiviert.
 
@@ -265,7 +272,8 @@ Die Anwendung nutzt standardmäßig folgende Laufzeitstruktur:
 
 - Nur `HKEY_CURRENT_USER` wird modifiziert (benutzersicher)
 - Keine Systemdateien werden verändert
-- Alle Änderungen sind reversibel (Backups)
+- Für Templates gibt es Backup-/Restore-Mechanismen. Gelöschte eigene
+  Datei-Vorlagen sind ohne eigene Sicherung nicht wiederherstellbar.
 - Windows Explorer kann automatisch neu gestartet werden
 
 ### Protokollierung
@@ -296,11 +304,7 @@ Ja, insbesondere bei Templates über die Backup-/Restore-Mechanik.
 Ja, die Schriftart-Installation und Windows-Einstellungen funktionieren unabhängig.
 
 **Warum erscheinen manchmal Meldungen von Windows-Sicherheit während des Laufs?**  
-Windows-Sicherheit (z. B. der Kontrollierte Ordnerzugriff) kann beim Schreiben in
-Ordner wie „Dokumente" informative Meldungen anzeigen. Diese sind in der Regel
-harmlos: Der `PC-Konfigurator` wiederholt betroffene Schreibvorgänge automatisch
-und führt sie erfolgreich aus. Ein Eingreifen ist normalerweise nicht nötig.
-
----
-
-**Stand:** 11.10.2026
+Windows-Sicherheit (z. B. der Kontrollierte Ordnerzugriff) kann Schreibzugriffe
+auf Ordner wie „Dokumente“ blockieren. Der PC-Konfigurator wiederholt bestimmte
+Dateizugriffe und meldet einen Fehler, wenn sie weiterhin fehlschlagen. Prüfen
+Sie in diesem Fall die Meldung und die geltenden Sicherheitsrichtlinien.
