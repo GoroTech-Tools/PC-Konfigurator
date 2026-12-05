@@ -26,7 +26,7 @@ if ($PSVersionTable.PSVersion.Major -ge 6) {
 function Show-Usage {
     Microsoft.PowerShell.Utility\Write-Host "PC-Konfigurator Build-Skript - Optionen:" -ForegroundColor DarkCyan
     Microsoft.PowerShell.Utility\Write-Host "  -Help          : Nur diese Hilfe anzeigen und beenden" -ForegroundColor DarkGray
-    Microsoft.PowerShell.Utility\Write-Host "  -NoVersionBump : Versionsnummer/README/docs/BUILD-INFO nicht aktualisieren" -ForegroundColor DarkGray
+    Microsoft.PowerShell.Utility\Write-Host "  -NoVersionBump : Versionsnummer und BUILD-INFO nicht aktualisieren" -ForegroundColor DarkGray
     Microsoft.PowerShell.Utility\Write-Host "  -SkipZip       : ZIP-Erstellung im release-Ordner überspringen" -ForegroundColor DarkGray
     Microsoft.PowerShell.Utility\Write-Host "  -SkipMarkdownLint : Markdownlint-Prüfung vor dem Build überspringen" -ForegroundColor DarkGray
     Microsoft.PowerShell.Utility\Write-Host "  -Quiet         : Kompakte Ausgabe (nur Fehler + Kurzfazit)" -ForegroundColor DarkGray
@@ -428,33 +428,6 @@ if (Test-Path $buildInfoPath) {
             $buildInfoEncoding = [Text.UTF8Encoding]::new($false)
             [IO.File]::WriteAllText($buildInfoPath, $content, $buildInfoEncoding)
             Write-Host "Neue Version: $newVersion (build_info.py aktualisiert)" -ForegroundColor Cyan
-
-            # --- README.md und docs/DOKUMENTATION_ANWENDER.md automatisch aktualisieren ---
-            $readmePath = Join-Path $PSScriptRoot 'README.md'
-            $anwenderDocPath = Join-Path $PSScriptRoot 'docs\DOKUMENTATION_ANWENDER.md'
-            $pythonVersionShort = $null
-            if ($content -match "'python_version': '([^']+)'") {
-                $pythonVersionShort = $matches[1] -replace ' \(.*', ''
-            }
-            $dateForMd = (Get-Date).ToString('dd.MM.yyyy')
-
-            # README.md: **Version:** 3.3.1 (Build: 23.05.2026, Python 3.13.7)
-            if (Test-Path $readmePath) {
-                $readme = Get-Content $readmePath -Raw
-                $readme = [regex]::Replace($readme, '\*\*Version:\*\* [0-9]+\.[0-9]+\.[0-9]+ \(Build: [0-9]{2}\.[0-9]{2}\.[0-9]{4}, Python [0-9.]+\)', "**Version:** $newVersion (Build: $dateForMd, Python $pythonVersionShort)")
-                Set-Content $readmePath $readme -Encoding UTF8
-                Update-MarkdownTail -Path $readmePath
-                Write-Host "README.md automatisch aktualisiert." -ForegroundColor Cyan
-            }
-
-            # docs/DOKUMENTATION_ANWENDER.md: **Version:** 3.3.1 (25.05.2026)
-            if (Test-Path $anwenderDocPath) {
-                $anwenderDoc = Get-Content $anwenderDocPath -Raw
-                $anwenderDoc = [regex]::Replace($anwenderDoc, '\*\*Version:\*\* [0-9]+\.[0-9]+\.[0-9]+ \([0-9]{2}\.[0-9]{2}\.[0-9]{4}\)', "**Version:** $newVersion ($dateForMd)")
-                Set-Content $anwenderDocPath $anwenderDoc -Encoding UTF8
-                Update-MarkdownTail -Path $anwenderDocPath
-                Write-Host "docs/DOKUMENTATION_ANWENDER.md automatisch aktualisiert." -ForegroundColor Cyan
-            }
 
             # --- src/BUILD-INFO.txt automatisch aktualisieren ---
             $pythonVersion = $null

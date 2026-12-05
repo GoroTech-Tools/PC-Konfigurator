@@ -49,8 +49,10 @@ PC-Konfigurator/
 2. Navigation `Start` → **Weiter** → `Konfiguration` → **Weiter** → `Ausführung`
 3. Auswahl von Schriftart, Optionen und Zielparametern
 4. Konfigurationspipeline:
-   - Registry-Anpassungen (HKCU)   - Datei-Vorlagen zurücksetzen (nur wenn vom Anwender bestätigt aktiviert)
-   - Datei-Vorlagen-Bibliothek synchronisieren (Update-Modus, läuft immer)   - Empfohlene Dateien/zuletzt verwendete Dateien/Sprunglisten deaktivieren
+   - Datei-Vorlagen zurücksetzen (nur wenn zuvor bestätigt)
+   - Datei-Vorlagen-Bibliothek synchronisieren und optional Ablagesystem bereitstellen
+   - Registry-Anpassungen (HKCU)
+   - Empfohlene Dateien/zuletzt verwendete Dateien/Sprunglisten deaktivieren
    - Explorer-Option „Immer Dateinamen und -inhalte suchen" aktivieren (`SearchFileNameAlways=1`)
    - Anwendungen im Startmenü standardmäßig als Liste darstellen
    - Office-Optimierungen
@@ -222,7 +224,7 @@ unabhängige Arbeitsänderungen bleiben weiterhin ausgeschlossen.
   - `sync_directories()` – Update-Modus (robocopy `/XO`/Python-Fallback),
     kopiert nur fehlende oder neuere Quelldateien, löscht nichts im Ziel.
     Läuft bei **jedem** Lauf (`_sync_file_templates` in `main.py`), damit die
-    mitgelieferte Vorlagenbibliothek im Ziel `Datei-Vorlagen` immer vollständig ist.
+    mitgelieferte Vorlagenbibliothek im Ziel `Datei-Vorlagen` abgeglichen wird.
     `sync_directories()` prüft über `_is_robocopy_available()`, ob robocopy
     verfügbar ist, und delegiert dann an `_sync_with_robocopy()`; andernfalls
     verwendet es `_sync_with_python()`. `_sync_with_robocopy()` führt robocopy
@@ -233,7 +235,9 @@ unabhängige Arbeitsänderungen bleiben weiterhin ausgeschlossen.
     und ersetzt es 1:1 durch die Quelle (`shutil.copytree`). Wird nur ausgeführt,
     wenn der Anwender die Option „Datei-Vorlagen zurücksetzen“ im Konfiguration-Tab
     zuvor per Dialog bestätigt hat (`_reset_file_templates` in `main.py`); die
-    Option wird nach dem Lauf automatisch wieder deaktiviert.
+    Option wird nach dem Lauf automatisch wieder deaktiviert. Eine vorhandene
+    persönliche Building-Blocks-Sicherung wird vor dem Reset zwischengespeichert
+    und nach erfolgreichem Ersetzen wiederhergestellt.
 - `src/fs_retry.py` (`retry_on_oserror`) kapselt eine zentrale Retry-Logik für
   Dateisystem-Operationen: Bei `OSError` wird mit steigender Wartezeit (Start
   1,0 s, Faktor 1,3, Obergrenze 3,0 s, bis zu 12 Versuche → ca. 15–20 s Gesamt-
@@ -264,13 +268,15 @@ unabhängige Arbeitsänderungen bleiben weiterhin ausgeschlossen.
 
 - Release-Artefakte werden lokal in `release/` erzeugt; ZIP-Dateien werden nicht
   in Git versioniert, sondern über das jeweilige GitHub-Release ausgeliefert.
-- Veröffentlichung über `src/publish_release.ps1`
-- GitHub-Releases werden durch `.github/workflows/build-release.yml` bei einem
-   Versions-Tag (`vX.Y.Z`) veröffentlicht.
+- `.github/workflows/build-release.yml` baut Pull Requests, Pushes auf `main`
+  und Versions-Tags (`vX.Y.Z`) sowie manuell gestartete Läufe. Der Publish-Job
+  veröffentlicht nur bei `main` oder einem Versions-Tag.
 - Der Workflow setzt den veröffentlichten Release standardmäßig mit
-   `make_latest: true` als GitHub-„Latest“.
-- Für einen Release muss daher nach dem geprüften Commit zusätzlich der passende
-   Versions-Tag erstellt und nach GitHub gepusht werden.
+  `make_latest: true` als GitHub-„Latest“. Ein erfolgreicher Main-Lauf erzeugt
+  den passenden Tag für die automatisch erhöhte Version; ein Tag-Lauf verwendet
+  die Version des Tags.
+- `src/publish_release.ps1` kopiert lokale ZIP-Dateien in ein Zielverzeichnis und
+  veröffentlicht sie nicht selbst auf GitHub.
 
 ```mermaid
 flowchart LR
@@ -287,15 +293,13 @@ _Mermaid-Quelle: `docs/diagramme/release_pipeline.mmd`_
 
 ## 6. Versionsmanagement
 
-Single Source of Truth zur Build-Version:
-
-- `src/build_info.py`
-
-`build.ps1` synchronisiert daraus:
-
-- `README.md`
-- `docs/DOKUMENTATION_ANWENDER.md`
-- `src/BUILD-INFO.txt`
+`src/build_info.py` enthält die Versionsvorgabe für lokale Builds. Bei einem
+lokalen Versionssprung aktualisiert `build.ps1` auch `src/BUILD-INFO.txt`.
+Die Dokumentation enthält keine fest eingetragene aktuelle Release-Version:
+Der Link `releases/latest` verweist auf GitHubs zuletzt veröffentlichtes Release.
+GitHub zeigt auf der Repository-Startseite `README.md` des Standard-Branches
+`main`. Dokumentationsänderungen müssen deshalb nach Prüfung dorthin übernommen
+werden; ein Build schreibt das README nicht automatisch zurück ins Repository.
 
 Beim GitHub-Main-Branch-Build wird die Patch-Version gegenüber der höchsten
 vorhandenen Versionsnummer in `src/build_info.py` oder einem `vX.Y.Z`-Git-Tag

@@ -2,19 +2,17 @@
 
 Komplette portable Anwendung für Windows-PC-Konfiguration.
 
-**Version:** 3.3.123 (Build: 11.10.2026, Python 3.13.15)
+**[Aktuelles Release, Download und Release Notes](https://github.com/GoroTech-Tools/PC-Konfigurator/releases/latest)**
 
-Die [Release Notes v3.3.123](release/RELEASE_NOTES_v3.3.123.md) dokumentieren
-den aktuellen Release- und Dokumentationsstand. Die aktuelle Funktionalität ist
-seit v3.3.99 unverändert. Frühere Release Notes:
-[v3.3.99](release/RELEASE_NOTES_v3.3.99.md) und
-[v3.3.95](release/RELEASE_NOTES_v3.3.95.md).
+GitHub zeigt auf der Projektstartseite dieses README aus dem Standard-Branch
+`main`. Es beschreibt den aktuellen Quellstand; das neueste veröffentlichte
+Build und seine Versionsnummer stehen unter dem Release-Link.
 
 ## Übersicht
 
 Dies ist der PC-Konfigurator als portable Windows-Anwendung mit erweiterter
-Windows-Systemkonfiguration, sicherer Template-Verarbeitung und dynamischer
-Schriftfamilien-Auswahl aus dem Ordner `data/Fonts`.
+Windows-Systemkonfiguration, sicherer Template-Verarbeitung und einer festen
+Auswahl unterstützter Schriftfamilien.
 
 Die Anwendung konfiguriert automatisch Office-Programme, Windows-Einstellungen,
 Office-Vorlagen und benutzerspezifische Schriftarten.
@@ -108,8 +106,8 @@ oder Titel bleiben unverändert.
 ### Datei-Vorlagen-Bibliothek
 
 - Bei jedem Lauf wird die mitgelieferte Vorlagenbibliothek (`data/Datei-Vorlagen`)
-    automatisch mit dem Zielordner abgeglichen (Update-Modus: fehlende oder neuere
-    Dateien werden ergänzt, vorhandene/neuere Zieldateien bleiben unangetastet).
+  automatisch mit dem Zielordner abgeglichen. Fehlende und gegenüber dem Ziel
+  neuere Quelldateien werden kopiert; neuere Zieldateien bleiben erhalten.
 - Die persönliche Word-Datei `Building Blocks.dotx` wird zusätzlich nach
   `Datei-Vorlagen\Sonstiges\Building Blocks\Building Blocks.dotx` gesichert.
   Vor dem manuellen Editor-Aufruf gewinnt die jeweils neuere Datei; eine neuere
@@ -121,11 +119,22 @@ oder Titel bleiben unverändert.
 - Während einer laufenden Konfiguration kann kein zweiter Konfigurationslauf
   gestartet werden, damit persönliche Office-Dateien nicht parallel gelesen
   oder geändert werden.
-- Im Tab „Konfiguration“ kann optional **„Vorhandene Datei-Vorlagen löschen und
-    durch aktuellen Programmstand ersetzen“** aktiviert werden. Diese Option ist
-    standardmäßig deaktiviert und erfordert eine ausdrückliche Bestätigung, da
-    dabei auch eigene, nachträglich hinzugefügte Vorlagendateien unwiderruflich
-    gelöscht werden.
+- Optional kann ein Ablagesystem aus `data/Ablage` am gewählten Ziel bereitgestellt werden.
+- Im erweiterten Modus kann **„Beim nächsten Lauf alle vorhandenen Datei-Vorlagen
+  ersetzen“** aktiviert werden. Die Option ist standardmäßig deaktiviert und
+  erfordert eine Bestätigung, da auch eigene und geänderte Vorlagen unwiderruflich
+  gelöscht werden. Die persönliche Building-Blocks-Sicherung wird beim
+  erfolgreichen Zurücksetzen wiederhergestellt.
+
+### Konfiguration
+
+- Die Einstellungen sind nach Speicherort und Ablage, Windows-Oberfläche sowie
+  Office und Vorlagen gruppiert. Eine Zusammenfassung zeigt die aktuelle Auswahl.
+- Als Ziel dient ein Laufwerk oder der Windows-Ordner „Dokumente“; bei „Dokumente“
+  ist die Laufwerksauswahl deaktiviert und OneDrive-Umleitungen werden berücksichtigt.
+- Im erweiterten Modus stehen Wartungsoptionen und die Firmenmodus-Voreinstellung
+  zur Verfügung. Diese aktiviert COM-Synchronisierung, Office-Preclose und Warm-up;
+  die Einzeloptionen bleiben veränderbar.
 
 ### Building Blocks manuell bearbeiten
 
@@ -140,15 +149,15 @@ des aktuell angemeldeten Windows-Benutzers direkt in Word geöffnet werden.
 
 ### Schriftart-Management
 
-- Font-Familien werden dynamisch aus dem Ordner `data/Fonts` erkannt
-- Die gewählte Familie wird ins Benutzerprofil installiert
+- Die auswählbaren Schriftfamilien sind in `src/font_options.py` festgelegt.
+- Die mitgelieferten Schriften aus `data/Fonts` werden im Benutzerprofil installiert.
 - Die gewählte Familie wird anschließend Templates und Office-Einstellungen zugeordnet
 - Windows Font API und Benutzer-Registry werden genutzt
 
 ## Projektstruktur
 
 ```text
-PC-Konfigurator-v3.3.123/
+PC-Konfigurator-vX.Y.Z/
 ├── PC-Konfigurator.exe
 ├── README.md
 ├── BUILD-INFO.txt
@@ -193,8 +202,10 @@ PC-Konfigurator-v3.3.123/
 1. Keine Installation erforderlich.
 2. Doppelklick auf `PC-Konfigurator.exe`.
 3. Gewünschte Schriftfamilie auswählen.
-4. `Vollständige Konfiguration starten` für die komplette Einrichtung wählen.
-5. Templates werden automatisch sicher angepasst und kopiert.
+4. Ziel und weitere Einstellungen wählen, die Zusammenfassung prüfen und über
+   `Weiter` zur Ausführung wechseln.
+5. `Vollständige Konfiguration starten` für die komplette Einrichtung wählen.
+6. Status und Logs prüfen.
 
 Vor dem Start der vollständigen Konfiguration müssen Microsoft Edge sowie
 Microsoft Outlook, Excel und Word vollständig beendet werden. Der Konfigurator
@@ -243,12 +254,6 @@ Der Build-Prozess ergänzt automatisch:
 - Outlook-E-Mail-Templates (`NormalEmail.dotm`)
 - Funktioniert auch ohne Office-Installation für Windows-/Font-Teile
 
-### Aktuelle Statistiken
-
-- 3 Template-Typen vollständig unterstützt
-- 11 Schriftfamilien-Ordner mit 140 Schriftdateien im aktuellen Bestand `data/Fonts`
-- 366 Vorlagen-Dateien im aktuellen Bestand `data/Datei-Vorlagen`
-
 ### Template-Verarbeitungszeiten
 
 - `Normal.dotm`: Styles- und Theme-Anpassung
@@ -257,6 +262,9 @@ Der Build-Prozess ergänzt automatisch:
 - Verarbeitungszeit typischerweise ca. 2 bis 5 Sekunden pro Template
 
 ## Changelog
+
+Aktuelle Änderungen stehen auf der [Release-Seite](https://github.com/GoroTech-Tools/PC-Konfigurator/releases/latest);
+die folgenden Einträge sind historisch.
 
 ### v3.3.123 (11. Oktober 2026)
 

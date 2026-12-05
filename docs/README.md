@@ -1,9 +1,8 @@
 # Dokumentation – PC-Konfigurator
 
-Aktueller Release: **v3.3.123** (11.10.2026). Die
-[Release Notes](../release/RELEASE_NOTES_v3.3.123.md) beschreiben den aktuellen
-Release- und Dokumentationsstand. Der Funktionsumfang entspricht weiterhin
-v3.3.99.
+Das [aktuelle GitHub-Release](https://github.com/GoroTech-Tools/PC-Konfigurator/releases/latest)
+enthält den Download und die zugehörigen Release Notes. Diese Dokumentation
+beschreibt den Quellstand des jeweiligen Branches.
 
 Diese Dokumentation ist zielgruppenspezifisch aufgebaut:
 
@@ -21,12 +20,15 @@ Diese Dokumentation ist zielgruppenspezifisch aufgebaut:
 1. Für Benutzer:innen: `DOKUMENTATION_ANWENDER.md`
 2. Für Entwickler:innen/Admins: zusätzlich `DOKUMENTATION_TECHNIK.md`
 
-## Aktueller Betriebsstatus (Stand 2026-10-11)
+## Aktueller Funktionsumfang
 
-- Datei-Vorlagen-Bibliothek wird bei jedem Lauf automatisch mit dem Zielordner
-  abgeglichen (Update-Modus, keine Überschreibung eigener Änderungen).
-- Neue optionale Funktion „Datei-Vorlagen zurücksetzen“ im Konfiguration-Tab
-  (standardmäßig deaktiviert, mit Bestätigungsdialog).
+- Datei-Vorlagen werden bei jedem Lauf im Update-Modus abgeglichen: Neuere
+  Quelldateien können ältere Zieldateien überschreiben.
+- Im erweiterten Modus lassen sich Datei-Vorlagen nach Bestätigung zurücksetzen.
+  Eigene oder geänderte Vorlagen können dabei unwiderruflich verloren gehen.
+- Optional wird ein Ablagesystem am gewählten Ziel bereitgestellt.
+- Der Konfiguration-Tab gruppiert Einstellungen und zeigt eine Zusammenfassung;
+  bei Auswahl von „Dokumente“ ist die Laufwerksauswahl deaktiviert.
 - Dateisystem-Operationen auf OneDrive-Zielordnern (Edge-/Signatur-Backup,
   Datei-Vorlagen-Synchronisation) sind jetzt robust gegen kurzzeitige
   OneDrive-Sync-Races (automatische Wiederholung mit steigender Wartezeit).
