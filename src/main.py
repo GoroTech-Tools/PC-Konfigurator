@@ -980,6 +980,8 @@ class PCKonfiguratorGUI:
     def create_configuration_tab(self):
         """Konfiguration-Tab erstellen"""
         configuration_frame = self.tabview.tab(TAB_CONFIG)
+        for variable, trace_id in getattr(self, "configuration_summary_traces", []):
+            variable.trace_remove("write", trace_id)
         for child in configuration_frame.winfo_children():
             try:
                 child.destroy()
@@ -1013,6 +1015,7 @@ class PCKonfiguratorGUI:
         )
 
         self.template_status_frame = refs.get("template_status_frame") if isinstance(refs, dict) else None
+        self.configuration_summary_traces = refs.get("configuration_summary_traces", [])
         
     def create_registry_info_tab(self):
         """Registry-Info Tab erstellen"""
