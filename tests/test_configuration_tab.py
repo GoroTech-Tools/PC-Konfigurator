@@ -24,11 +24,46 @@ class FakeWidget:
     def grid(self, **kwargs):
         pass
 
+    def configure(self, **kwargs):
+        self.kwargs.update(kwargs)
+        if "text" in kwargs:
+            self.text = kwargs["text"]
+
     def grid_columnconfigure(self, *args, **kwargs):
         pass
 
     def grid_rowconfigure(self, *args, **kwargs):
         pass
+
+
+class FakeVariable:
+    def __init__(self, value):
+        self.value = value
+        self.callbacks = {}
+        self.next_trace_id = 0
+
+    def get(self):
+        return self.value
+
+    def set(self, value):
+        self.value = value
+        for callback in self.callbacks.values():
+            callback()
+
+    def trace_add(self, _mode, callback):
+        trace_id = str(self.next_trace_id)
+        self.next_trace_id += 1
+        self.callbacks[trace_id] = callback
+        return trace_id
+
+    def trace_remove(self, _mode, trace_id):
+        del self.callbacks[trace_id]
+
+
+def walk_widgets(widget):
+    yield widget
+    for child in widget.children:
+        yield from walk_widgets(child)
 
 
 fake_ctk = types.ModuleType("customtkinter")
@@ -52,55 +87,62 @@ with patch.dict(sys.modules, {"customtkinter": fake_ctk, "ui.theme": fake_theme}
 class ConfigurationTabModeTests(unittest.TestCase):
     def _build_tab(self, advanced_mode):
         root = FakeWidget()
-        taskbar_labels_var = object()
-        file_storage_var = object()
-        configuration_tab.build_configuration_tab(
+        variables = {
+            "use_documents_var": FakeVariable(False),
+            "target_drive_var": FakeVariable("Z:"),
+            "include_file_storage_var": FakeVariable(False),
+            "startmenu_mode_var": FakeVariable("win11"),
+            "corporate_design_var": FakeVariable("INN-tegrativ"),
+            "hidden_items_mode_var": FakeVariable("show"),
+            "taskbar_alignment_var": FakeVariable("Center"),
+            "show_taskbar_labels_var": FakeVariable(False),
+            "reset_templates_var": FakeVariable(False),
+            "enable_edge_profile_sync_var": FakeVariable(False),
+            "enable_firm_mode_var": FakeVariable(False),
+            "enable_com_sync_var": FakeVariable(False),
+            "enable_office_preclose_var": FakeVariable(True),
+            "enable_office_warmup_var": FakeVariable(False),
+            "font_name_var": FakeVariable("Aptos"),
+            "font_size_word_var": FakeVariable(11),
+            "font_size_outlook_var": FakeVariable(12),
+            "font_size_excel_var": FakeVariable(10),
+        }
+        refs = configuration_tab.build_configuration_tab(
             types.SimpleNamespace(tab=lambda _name: root),
             advanced_mode=advanced_mode,
-            use_documents_var=object(),
-            target_drive_var=object(),
-            include_file_storage_var=file_storage_var,
-            startmenu_mode_var=object(),
-            corporate_design_var=object(),
-            hidden_items_mode_var=object(),
-            taskbar_alignment_var=object(),
-            show_taskbar_labels_var=taskbar_labels_var,
-            reset_templates_var=object(),
-            enable_edge_profile_sync_var=object(),
-            enable_firm_mode_var=object(),
-            enable_com_sync_var=object(),
-            enable_office_preclose_var=object(),
-            enable_office_warmup_var=object(),
-            font_name_var=object(),
-            font_size_word_var=object(),
-            font_size_outlook_var=object(),
-            font_size_excel_var=object(),
+            **variables,
             available_font_families=[],
             on_continue_to_execution=lambda: None,
             on_open_font_preview=lambda: None,
         )
         page = root.children[0]
+        widgets = list(walk_widgets(page))
         cards = {}
-        for widget in page.children:
-            for child in widget.children:
-                if child.text in ("Datei-Vorlagen zurücksetzen", "Edge-Profile synchronisieren"):
-                    cards[child.text] = child.parent
-        label_options = [
-            child
-            for widget in page.children
-            for child in widget.children
-            if child.text == "Beschriftungen für Symbole anzeigen"
-        ]
+        for child in widgets:
+            if child.text in ("Datei-Vorlagen zurücksetzen", "Edge-Profile synchronisieren"):
+                cards[child.text] = child.parent
+        label_options = [child for child in widgets if child.text == "Beschriftungen für Symbole anzeigen"]
         storage_options = [
-            child
-            for widget in page.children
-            for child in widget.children
-            if child.text in ("Ja", "Nein, das mache ich selbst.")
+            child for child in widgets if child.text in ("Ja", "Nein, das mache ich selbst.")
         ]
-        return cards, label_options, taskbar_labels_var, storage_options, file_storage_var
+        document_radio = next(
+            child
+            for child in widgets
+            if child.kwargs.get("variable") is variables["use_documents_var"]
+            and child.kwargs.get("value") is True
+        )
+        drive_radio = next(
+            child
+            for child in widgets
+            if child.kwargs.get("variable") is variables["use_documents_var"]
+            and child.kwargs.get("value") is False
+        )
+        return cards, label_options, variables, storage_options, refs, document_radio, drive_radio
 
     def test_reset_and_edge_sync_cards_are_hidden_in_simple_mode(self):
-        cards, _checkbox, _taskbar_labels_var, _storage_options, _storage_var = self._build_tab(advanced_mode=False)
+        cards, _checkbox, _variables, _storage_options, _refs, _document_radio, _drive_radio = self._build_tab(
+            advanced_mode=False
+        )
 
         self.assertEqual(
             {title: card.pack_calls for title, card in cards.items()},
@@ -108,7 +150,9 @@ class ConfigurationTabModeTests(unittest.TestCase):
         )
 
     def test_reset_and_edge_sync_cards_are_visible_in_advanced_mode(self):
-        cards, _checkbox, _taskbar_labels_var, _storage_options, _storage_var = self._build_tab(advanced_mode=True)
+        cards, _checkbox, _variables, _storage_options, _refs, _document_radio, _drive_radio = self._build_tab(
+            advanced_mode=True
+        )
 
         self.assertEqual(
             {title: card.pack_calls for title, card in cards.items()},
@@ -116,20 +160,58 @@ class ConfigurationTabModeTests(unittest.TestCase):
         )
 
     def test_taskbar_label_checkbox_uses_setting_variable_and_defaults_off(self):
-        _cards, label_options, taskbar_labels_var, _storage_options, _storage_var = self._build_tab(advanced_mode=False)
+        _cards, label_options, variables, _storage_options, _refs, _document_radio, _drive_radio = self._build_tab(
+            advanced_mode=False
+        )
 
         self.assertEqual(len(label_options), 1)
         self.assertEqual(label_options[0].text, "Beschriftungen für Symbole anzeigen")
-        self.assertIs(label_options[0].kwargs["variable"], taskbar_labels_var)
+        self.assertIs(label_options[0].kwargs["variable"], variables["show_taskbar_labels_var"])
         self.assertIs(label_options[0].kwargs["onvalue"], True)
         self.assertIs(label_options[0].kwargs["offvalue"], False)
 
     def test_file_storage_choices_use_the_setting_variable(self):
-        _cards, _labels, _taskbar_var, storage_options, storage_var = self._build_tab(advanced_mode=False)
+        _cards, _labels, variables, storage_options, _refs, _document_radio, _drive_radio = self._build_tab(
+            advanced_mode=False
+        )
 
         self.assertEqual([option.text for option in storage_options], ["Ja", "Nein, das mache ich selbst."])
-        self.assertTrue(all(option.kwargs["variable"] is storage_var for option in storage_options))
+        self.assertTrue(
+            all(option.kwargs["variable"] is variables["include_file_storage_var"] for option in storage_options)
+        )
         self.assertEqual([option.kwargs["value"] for option in storage_options], [True, False])
+
+    def test_drive_selector_disables_when_documents_folder_is_selected(self):
+        (
+            _cards,
+            _labels,
+            variables,
+            _storage_options,
+            refs,
+            document_radio,
+            drive_radio,
+        ) = self._build_tab(advanced_mode=False)
+        drive_menu = refs["target_drive_menu"]
+
+        self.assertEqual(drive_menu.kwargs["state"], "normal")
+        variables["use_documents_var"].set(True)
+        document_radio.kwargs["command"]()
+        self.assertEqual(drive_menu.kwargs["state"], "disabled")
+
+        variables["use_documents_var"].set(False)
+        drive_radio.kwargs["command"]()
+        self.assertEqual(drive_menu.kwargs["state"], "normal")
+
+    def test_configuration_summary_refreshes_when_a_setting_changes(self):
+        _cards, _labels, variables, _storage_options, refs, _document_radio, _drive_radio = self._build_tab(
+            advanced_mode=False
+        )
+        summary = refs["configuration_summary_label"]
+        self.assertIn("Laufwerk Z:\\", summary.text)
+
+        variables["use_documents_var"].set(True)
+
+        self.assertIn("Windows-Ordner „Dokumente“", summary.text)
 
 
 if __name__ == "__main__":

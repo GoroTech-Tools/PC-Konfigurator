@@ -37,13 +37,21 @@ _Mermaid-Quelle: `docs/diagramme/anwender_ablauf.mmd`_
 
 **Tab „Konfiguration“:**
 
-- Gewünschtes Ziel-Laufwerk wählen (z. B. `Z:` für BFW)
-- Schriftart und Schriftgröße für Word/Excel festlegen
-- Optional: **„Vorhandene Datei-Vorlagen löschen und durch aktuellen
-  Programmstand ersetzen“** aktivieren (siehe Abschnitt „Datei-Vorlagen-Bibliothek
+- Einstellungen sind nach Speicherort/Ablage, Windows-Oberfläche und Office/Vorlagen gruppiert.
+- Als Speicherort entweder ein Laufwerk (z. B. `Z:` für BFW) oder den Windows-Ordner
+  „Dokumente“ wählen. Bei „Dokumente“ wird die Laufwerksauswahl deaktiviert; OneDrive-Umleitungen
+  werden berücksichtigt.
+- Schriftart und Schriftgröße für Word, Outlook und Excel festlegen
+- Optional im erweiterten Modus: **„Beim nächsten Lauf alle vorhandenen Datei-Vorlagen
+  ersetzen“** aktivieren (siehe Abschnitt „Datei-Vorlagen-Bibliothek
   und Zurücksetzen-Option“ weiter unten)
+- Vor dem Wechsel zur `Ausführung` die aktuelle Auswahl in der Zusammenfassung prüfen.
 - Über **„Weiter“** unten zum Tab `Ausführung` wechseln
 - Bedienmodus `Einfach`/`Erweitert` im Start-Tab wählen
+
+Im erweiterten Modus schaltet die Firmenmodus-Voreinstellung COM-Synchronisierung,
+das automatische Schließen von Office vor dem Lauf und das Word/Excel-Warm-up ein.
+Diese Optionen können anschließend weiterhin einzeln angepasst werden.
 
 ### 3. Windows-Einstellungen
 
@@ -229,8 +237,8 @@ Corporate-Design-Dateien usw.) automatisch mit dem Zielordner `Datei-Vorlagen`
 abgeglichen. Dabei werden nur fehlende oder neuere Dateien ergänzt; bereits
 vorhandene bzw. neuere Dateien im Ziel bleiben unangetastet.
 
-Im Tab „Konfiguration“ steht zusätzlich die Option **„Vorhandene Datei-Vorlagen
-löschen und durch aktuellen Programmstand ersetzen“** zur Verfügung:
+Im erweiterten Modus steht im Tab „Konfiguration“ zusätzlich die Option
+**„Beim nächsten Lauf alle vorhandenen Datei-Vorlagen ersetzen“** zur Verfügung:
 
 - Standardmäßig deaktiviert.
 - Beim Aktivieren erscheint ein Bestätigungsdialog mit dem ausdrücklichen

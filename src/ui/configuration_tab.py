@@ -46,13 +46,14 @@ def build_configuration_tab(
         fg_color="transparent",
     ).pack(anchor="w", padx=8, pady=(2, 6))
 
-    top_row = ctk.CTkFrame(page, fg_color="transparent")
-    top_row.pack(fill="x", padx=4, pady=(0, 6))
-    top_row.grid_columnconfigure(0, weight=1)
-    top_row.grid_columnconfigure(1, weight=1)
+    _storage_group, storage_body = create_section_card(
+        page,
+        title="Speicherort und Ablage",
+        description="Legen Sie fest, wo Datei-Vorlagen gespeichert werden und ob zusätzlich eine Dateiablage eingerichtet wird.",
+    )
 
-    target_card = ctk.CTkFrame(top_row, corner_radius=10, **CARD_STYLE)
-    target_card.grid(row=0, column=0, sticky="nsew", padx=(0, 5), pady=0)
+    target_card = ctk.CTkFrame(storage_body, corner_radius=10, **CARD_STYLE)
+    target_card.pack(fill="x", pady=(0, 6))
     ctk.CTkLabel(
         target_card,
         text="Zielverzeichnis für Datei-Vorlagen",
@@ -69,37 +70,42 @@ def build_configuration_tab(
     target_body = ctk.CTkFrame(target_card, fg_color="transparent")
     target_body.pack(fill="x", padx=12, pady=(0, 8))
 
-    ctk.CTkRadioButton(
-        target_body,
-        text="Laufwerk verwenden:",
-        variable=use_documents_var,
-        value=False,
-    ).pack(anchor="w", padx=6, pady=2)
-
+    drive_options = [f"{chr(i)}:" for i in range(ord("Z"), ord("C") - 1, -1)]
     drive_frame = ctk.CTkFrame(target_body)
-    drive_frame.pack(fill="x", padx=6, pady=(4, 8))
-
     ctk.CTkLabel(drive_frame, text="Laufwerksbuchstabe:").pack(side="left", padx=5)
 
-    drive_options = [f"{chr(i)}:" for i in range(ord("Z"), ord("C") - 1, -1)]
-    ctk.CTkOptionMenu(drive_frame, variable=target_drive_var, values=drive_options, width=80).pack(side="left", padx=5)
-
+    drive_menu = ctk.CTkOptionMenu(drive_frame, variable=target_drive_var, values=drive_options, width=80)
+    drive_menu.pack(side="left", padx=5)
     ctk.CTkLabel(
         drive_frame,
-        text="(Im BFW bitte das Laufwerk Z wählen.)",
+        text="Nur bei Laufwerkswahl aktiv.",
         font=ctk.CTkFont(size=10),
         text_color="gray",
     ).pack(side="left", padx=10)
 
+    def update_drive_menu_state():
+        drive_menu.configure(state="disabled" if use_documents_var.get() else "normal")
+
     ctk.CTkRadioButton(
         target_body,
-        text="Dokumente-Verzeichnis verwenden",
+        text="Laufwerk verwenden (z. B. Z: für BFW):",
+        variable=use_documents_var,
+        value=False,
+        command=update_drive_menu_state,
+    ).pack(anchor="w", padx=6, pady=2)
+    drive_frame.pack(fill="x", padx=6, pady=(4, 8))
+
+    ctk.CTkRadioButton(
+        target_body,
+        text="Windows-Ordner „Dokumente“ verwenden (OneDrive-Umleitungen werden berücksichtigt)",
         variable=use_documents_var,
         value=True,
+        command=update_drive_menu_state,
     ).pack(anchor="w", padx=6, pady=(4, 6))
+    update_drive_menu_state()
 
-    storage_card = ctk.CTkFrame(page, corner_radius=10, **CARD_STYLE)
-    storage_card.pack(fill="x", padx=4, pady=(0, 6))
+    storage_card = ctk.CTkFrame(storage_body, corner_radius=10, **CARD_STYLE)
+    storage_card.pack(fill="x", pady=(0, 2))
     ctk.CTkLabel(
         storage_card,
         text="Ablagesystem",
@@ -126,8 +132,13 @@ def build_configuration_tab(
         value=False,
     ).pack(anchor="w", padx=20, pady=(2, 10))
 
-    startmenu_card = ctk.CTkFrame(top_row, corner_radius=10, **CARD_STYLE)
-    startmenu_card.grid(row=0, column=1, sticky="nsew", padx=(5, 0), pady=0)
+    _windows_group, windows_body = create_section_card(
+        page,
+        title="Windows-Oberfläche",
+        description="Passen Sie Kontextmenü, Explorer-Anzeige und Taskleiste an.",
+    )
+    startmenu_card = ctk.CTkFrame(windows_body, corner_radius=10, **CARD_STYLE)
+    startmenu_card.pack(fill="x", pady=(0, 6))
     ctk.CTkLabel(
         startmenu_card,
         text="Kontextmenü-Modus",
@@ -158,8 +169,13 @@ def build_configuration_tab(
         value="classic",
     ).pack(anchor="w", padx=6, pady=(2, 6))
 
-    design_card = ctk.CTkFrame(top_row, corner_radius=10, **CARD_STYLE)
-    design_card.grid(row=1, column=0, sticky="nsew", padx=(0, 5), pady=(6, 0))
+    _office_group, office_body = create_section_card(
+        page,
+        title="Office und Vorlagen",
+        description="Wählen Sie Corporate Design und Schriftvorgaben für Ihre Office-Anwendungen.",
+    )
+    design_card = ctk.CTkFrame(office_body, corner_radius=10, **CARD_STYLE)
+    design_card.pack(fill="x", pady=(0, 6))
     ctk.CTkLabel(
         design_card,
         text="Corporate Design",
@@ -183,8 +199,8 @@ def build_configuration_tab(
             value=value,
         ).pack(anchor="w", padx=6, pady=2)
 
-    hidden_items_card = ctk.CTkFrame(top_row, corner_radius=10, **CARD_STYLE)
-    hidden_items_card.grid(row=1, column=1, sticky="nsew", padx=(5, 0), pady=(6, 0))
+    hidden_items_card = ctk.CTkFrame(windows_body, corner_radius=10, **CARD_STYLE)
+    hidden_items_card.pack(fill="x", pady=(0, 6))
     ctk.CTkLabel(
         hidden_items_card,
         text="Ausgeblendete Elemente",
@@ -215,7 +231,15 @@ def build_configuration_tab(
         value="show",
     ).pack(anchor="w", padx=6, pady=(2, 6))
 
-    reset_templates_card = ctk.CTkFrame(page, corner_radius=10, **CARD_STYLE)
+    if advanced_mode:
+        _advanced_group, advanced_body = create_section_card(
+            page,
+            title="Erweiterte Optionen",
+            description="Optionale Funktionen für Wartung und verwaltete Firmenumgebungen.",
+        )
+    else:
+        advanced_body = ctk.CTkFrame(page, fg_color="transparent")
+    reset_templates_card = ctk.CTkFrame(advanced_body, corner_radius=10, **CARD_STYLE)
     if advanced_mode:
         reset_templates_card.pack(fill="x", padx=4, pady=(0, 6))
     ctk.CTkLabel(
@@ -227,8 +251,9 @@ def build_configuration_tab(
     ctk.CTkLabel(
         reset_templates_card,
         text=(
-            "Löscht beim nächsten Lauf alle vorhandenen Datei-Vorlagen im Zielverzeichnis und ersetzt sie "
-            "vollständig durch den aktuellen Stand des PC-Konfigurators. Standardmäßig deaktiviert."
+            "Beim nächsten Lauf werden alle vorhandenen Datei-Vorlagen gelöscht und durch den aktuellen "
+            "Programmstand ersetzt. Eigene oder geänderte Vorlagen gehen dabei unwiderruflich verloren. "
+            "Standardmäßig deaktiviert; beim Aktivieren erscheint eine zusätzliche Bestätigung."
         ),
         justify="left",
         wraplength=960,
@@ -236,13 +261,13 @@ def build_configuration_tab(
     ).pack(anchor="w", padx=14, pady=(0, 6))
     ctk.CTkCheckBox(
         reset_templates_card,
-        text="Vorhandene Datei-Vorlagen löschen und durch aktuellen Programmstand ersetzen",
+        text="Beim nächsten Lauf alle vorhandenen Datei-Vorlagen ersetzen",
         variable=reset_templates_var,
         onvalue=True,
         offvalue=False,
     ).pack(anchor="w", padx=14, pady=(0, 10))
 
-    edge_sync_card = ctk.CTkFrame(page, corner_radius=10, **CARD_STYLE)
+    edge_sync_card = ctk.CTkFrame(advanced_body, corner_radius=10, **CARD_STYLE)
     if advanced_mode:
         edge_sync_card.pack(fill="x", padx=4, pady=(0, 6))
     ctk.CTkLabel(
@@ -270,8 +295,8 @@ def build_configuration_tab(
         offvalue=False,
     ).pack(anchor="w", padx=14, pady=(0, 10))
 
-    taskbar_card = ctk.CTkFrame(page, corner_radius=10, **CARD_STYLE)
-    taskbar_card.pack(fill="x", padx=4, pady=(0, 6))
+    taskbar_card = ctk.CTkFrame(windows_body, corner_radius=10, **CARD_STYLE)
+    taskbar_card.pack(fill="x", pady=(0, 2))
     ctk.CTkLabel(
         taskbar_card,
         text="Taskleisten-Ausrichtung",
@@ -299,7 +324,7 @@ def build_configuration_tab(
     ).pack(anchor="w", padx=20, pady=(2, 10))
 
     _font_card, font_body = create_section_card(
-        page,
+        office_body,
         title="Schriftart-Konfiguration",
         description="Die gewählte Schrift wird in Templates und Office-Einstellungen übernommen.",
     )
@@ -390,7 +415,7 @@ def build_configuration_tab(
             text_color=("#4B5563", "#D1D5DB"),
         ).pack(anchor="w", padx=14, pady=(0, 10))
 
-    com_card = ctk.CTkFrame(page, corner_radius=10, **CARD_STYLE)
+    com_card = ctk.CTkFrame(advanced_body, corner_radius=10, **CARD_STYLE)
     if advanced_mode:
         com_card.pack(fill="x", padx=4, pady=(6, 6))
 
@@ -421,7 +446,7 @@ def build_configuration_tab(
         offvalue=False,
     ).pack(anchor="w", padx=14, pady=(0, 10))
 
-    preclose_card = ctk.CTkFrame(page, corner_radius=10, **CARD_STYLE)
+    preclose_card = ctk.CTkFrame(advanced_body, corner_radius=10, **CARD_STYLE)
     if advanced_mode:
         preclose_card.pack(fill="x", padx=4, pady=(0, 6))
 
@@ -451,7 +476,7 @@ def build_configuration_tab(
         offvalue=False,
     ).pack(anchor="w", padx=14, pady=(0, 10))
 
-    warmup_card = ctk.CTkFrame(page, corner_radius=10, **CARD_STYLE)
+    warmup_card = ctk.CTkFrame(advanced_body, corner_radius=10, **CARD_STYLE)
     if advanced_mode:
         warmup_card.pack(fill="x", padx=4, pady=(0, 6))
 
@@ -481,7 +506,7 @@ def build_configuration_tab(
         offvalue=False,
     ).pack(anchor="w", padx=14, pady=(0, 10))
 
-    firm_card = ctk.CTkFrame(page, corner_radius=10, **CARD_STYLE)
+    firm_card = ctk.CTkFrame(advanced_body, corner_radius=10, **CARD_STYLE)
     if advanced_mode:
         firm_card.pack(fill="x", padx=4, pady=(0, 6))
 
@@ -495,8 +520,8 @@ def build_configuration_tab(
     ctk.CTkLabel(
         firm_card,
         text=(
-            "Aktiviert eine robuste Voreinstellung für verwaltete Umgebungen: "
-            "COM-Sync + Office-Preclose + Office-Warm-up."
+            "Schaltet COM-Synchronisierung, das automatische Schließen von Office vor dem Lauf "
+            "und das Word/Excel-Warm-up ein. Diese Einzeloptionen können Sie weiterhin separat anpassen."
         ),
         justify="left",
         wraplength=960,
@@ -505,11 +530,94 @@ def build_configuration_tab(
 
     ctk.CTkCheckBox(
         firm_card,
-        text="Firmenmodus aktivieren (empfohlen bei Office LTSC/Firmenrichtlinien)",
+        text="Firmenmodus-Voreinstellung anwenden (empfohlen bei Office LTSC/Firmenrichtlinien)",
         variable=enable_firm_mode_var,
         onvalue=True,
         offvalue=False,
     ).pack(anchor="w", padx=14, pady=(0, 10))
+
+    _summary_card, summary_body = create_section_card(
+        page,
+        title="Ihre Auswahl vor der Ausführung",
+        description="Prüfen Sie die Einstellungen, bevor Sie zum Start wechseln.",
+    )
+    summary_label = ctk.CTkLabel(
+        summary_body,
+        justify="left",
+        anchor="w",
+        wraplength=960,
+        text_color=("#4B5563", "#D1D5DB"),
+    )
+    summary_label.pack(anchor="w", padx=6, pady=(0, 4))
+
+    def update_summary(*_args):
+        destination = (
+            "Windows-Ordner „Dokumente“ (OneDrive-Umleitungen berücksichtigt)"
+            if use_documents_var.get()
+            else f"Laufwerk {target_drive_var.get()}\\"
+        )
+        lines = [
+            f"• Speicherort für Datei-Vorlagen: {destination}",
+            f"• Dateiablage: {'Ja' if include_file_storage_var.get() else 'Nein'}",
+            f"• Kontextmenü: {'Windows 11' if startmenu_mode_var.get() == 'win11' else 'klassisch'}",
+            f"• Corporate Design: {corporate_design_var.get()}",
+            f"• Explorer: ausgeblendete Elemente {'anzeigen' if hidden_items_mode_var.get() == 'show' else 'ausblenden'}",
+            (
+                f"• Taskleiste: {'zentriert' if taskbar_alignment_var.get() == 'Center' else 'linksbündig'}, "
+                f"Symbolbeschriftungen {'an' if show_taskbar_labels_var.get() else 'aus'}"
+            ),
+            (
+                f"• Office-Schrift: {font_name_var.get()} "
+                f"(Word {font_size_word_var.get()} pt, Outlook {font_size_outlook_var.get()} pt, "
+                f"Excel {font_size_excel_var.get()} pt)"
+            ),
+        ]
+        if advanced_mode:
+            lines.extend(
+                [
+                    f"• Datei-Vorlagen beim nächsten Lauf ersetzen: {'Ja' if reset_templates_var.get() else 'Nein'}",
+                    f"• Edge-Profile und Signaturen sichern: {'Ja' if enable_edge_profile_sync_var.get() else 'Nein'}",
+                    (
+                        "• Erweiterte Office-Optionen: "
+                        f"Firmenmodus {'an' if enable_firm_mode_var.get() else 'aus'}, "
+                        f"COM-Synchronisierung {'an' if enable_com_sync_var.get() else 'aus'}, "
+                        f"Office vor Lauf schließen {'an' if enable_office_preclose_var.get() else 'aus'}, "
+                        f"Warm-up {'an' if enable_office_warmup_var.get() else 'aus'}"
+                    ),
+                ]
+            )
+        summary_label.configure(text="\n".join(lines))
+
+    summary_vars = [
+        use_documents_var,
+        target_drive_var,
+        include_file_storage_var,
+        startmenu_mode_var,
+        corporate_design_var,
+        hidden_items_mode_var,
+        taskbar_alignment_var,
+        show_taskbar_labels_var,
+        font_name_var,
+        font_size_word_var,
+        font_size_outlook_var,
+        font_size_excel_var,
+    ]
+    if advanced_mode:
+        summary_vars.extend(
+            [
+                reset_templates_var,
+                enable_edge_profile_sync_var,
+                enable_firm_mode_var,
+                enable_com_sync_var,
+                enable_office_preclose_var,
+                enable_office_warmup_var,
+            ]
+        )
+    summary_traces = [
+        (variable, variable.trace_add("write", update_summary))
+        for variable in summary_vars
+    ]
+    update_summary()
 
     _next_card, next_body = create_section_card(
         page,
@@ -540,4 +648,8 @@ def build_configuration_tab(
         **CONTINUE_BUTTON_STYLE,
     ).grid(row=0, column=1, sticky="e", padx=(10, 0), pady=2)
 
-    return {}
+    return {
+        "target_drive_menu": drive_menu,
+        "configuration_summary_label": summary_label,
+        "configuration_summary_traces": summary_traces,
+    }
