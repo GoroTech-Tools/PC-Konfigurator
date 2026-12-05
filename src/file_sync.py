@@ -121,11 +121,16 @@ class FileSync:
                     if name.casefold() == "readme.md" and (Path(directory) / name).is_file()
                 ]
 
-            shutil.copytree(
-                source_path,
-                target_path,
-                dirs_exist_ok=True,
-                ignore=ignore_readme,
+            retry_on_oserror(
+                lambda: target_path.parent.mkdir(parents=True, exist_ok=True)
+            )
+            retry_on_oserror(
+                lambda: shutil.copytree(
+                    source_path,
+                    target_path,
+                    dirs_exist_ok=True,
+                    ignore=ignore_readme,
+                )
             )
             return {"success": True, "message": f"Ablagesystem nach {target_path} kopiert."}
         except Exception as e:

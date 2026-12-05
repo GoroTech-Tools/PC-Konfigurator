@@ -1,4 +1,5 @@
 import pathlib
+import shutil
 import sys
 import tempfile
 import types
@@ -60,6 +61,48 @@ class RobocopyCompletenessTests(unittest.TestCase):
 
 
 class AblageCopyTests(unittest.TestCase):
+    def test_creates_missing_destination_parent_directories(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = pathlib.Path(temp_dir)
+            source = root / "Ablage"
+            (source / "Lernbereiche").mkdir(parents=True)
+            (source / "Lernbereiche" / "Aufgabe.docx").write_text("copy")
+            target = root / "OneDrive" / "Dokumente"
+
+            result = FileSync().copy_directory_contents(source, target)
+
+            self.assertTrue(result["success"])
+            self.assertEqual(
+                (target / "Lernbereiche" / "Aufgabe.docx").read_text(),
+                "copy",
+            )
+
+    def test_retries_transient_copytree_errors(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = pathlib.Path(temp_dir)
+            source = root / "Ablage"
+            (source / "Lernbereiche").mkdir(parents=True)
+            (source / "Lernbereiche" / "Aufgabe.docx").write_text("copy")
+            target = root / "Dokumente"
+            original_copytree = shutil.copytree
+            attempts = 0
+
+            def flaky_copytree(*args, **kwargs):
+                nonlocal attempts
+                if pathlib.Path(args[0]) == source:
+                    attempts += 1
+                    if attempts == 1:
+                        raise shutil.Error([("source", "target", "transient")])
+                return original_copytree(*args, **kwargs)
+
+            with patch("file_sync.shutil.copytree", side_effect=flaky_copytree):
+                with patch("fs_retry.time.sleep"):
+                    result = FileSync().copy_directory_contents(source, target)
+
+            self.assertTrue(result["success"])
+            self.assertEqual(attempts, 2)
+            self.assertTrue((target / "Lernbereiche" / "Aufgabe.docx").is_file())
+
     def test_copies_folder_contents_and_excludes_readme_files(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = pathlib.Path(temp_dir)
