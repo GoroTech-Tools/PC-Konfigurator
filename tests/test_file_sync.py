@@ -4,7 +4,7 @@ import sys
 import tempfile
 import types
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "src"))
 
@@ -58,6 +58,74 @@ class RobocopyCompletenessTests(unittest.TestCase):
 
         self.assertFalse(result["success"])
         self.assertIn("new folder/new-template.dotx", result["error"])
+
+
+class TemplateSyncOverwriteTests(unittest.TestCase):
+    def test_prompts_for_same_size_content_changes_and_respects_no(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = pathlib.Path(temp_dir)
+            source = root / "source"
+            target = root / "target"
+            source.mkdir()
+            target.mkdir()
+            (source / "template.dotx").write_bytes(b"new")
+            target_file = target / "template.dotx"
+            target_file.write_bytes(b"old")
+            prompts = []
+
+            result = FileSync().sync_directories(
+                source,
+                target,
+                confirm_overwrite=lambda source_file, existing_file: prompts.append(
+                    (source_file, existing_file)
+                )
+                or False,
+            )
+            target_contents = target_file.read_bytes()
+
+        self.assertTrue(result["success"])
+        self.assertEqual(len(prompts), 1)
+        self.assertEqual(target_contents, b"old")
+        self.assertEqual(result["skipped_files"], 1)
+
+    def test_overwrites_different_size_file_after_yes(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = pathlib.Path(temp_dir)
+            source = root / "source"
+            target = root / "target"
+            source.mkdir()
+            target.mkdir()
+            (source / "template.dotx").write_bytes(b"updated template")
+            target_file = target / "template.dotx"
+            target_file.write_bytes(b"old")
+
+            result = FileSync().sync_directories(
+                source, target, confirm_overwrite=lambda *_: True
+            )
+            target_contents = target_file.read_bytes()
+
+        self.assertTrue(result["success"])
+        self.assertEqual(target_contents, b"updated template")
+        self.assertEqual(result["copied_files"], 1)
+
+    def test_identical_existing_file_does_not_prompt(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = pathlib.Path(temp_dir)
+            source = root / "source"
+            target = root / "target"
+            source.mkdir()
+            target.mkdir()
+            (source / "template.dotx").write_bytes(b"same")
+            (target / "template.dotx").write_bytes(b"same")
+            prompt = Mock(return_value=True)
+
+            result = FileSync().sync_directories(
+                source, target, confirm_overwrite=prompt
+            )
+
+        self.assertTrue(result["success"])
+        prompt.assert_not_called()
+        self.assertEqual(result["skipped_files"], 1)
 
 
 class AblageCopyTests(unittest.TestCase):

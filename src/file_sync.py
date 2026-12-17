@@ -42,7 +42,9 @@ class FileSync:
             "Temp"
         ]
     
-    def sync_directories(self, source_path, target_path, use_robocopy=True):
+    def sync_directories(
+        self, source_path, target_path, use_robocopy=True, confirm_overwrite=None
+    ):
         """Verzeichnisse synchronisieren"""
         try:
             self.cancel_sync = False
@@ -58,11 +60,17 @@ class FileSync:
             # Zielverzeichnis erstellen falls nicht vorhanden
             retry_on_oserror(lambda: target_path.mkdir(parents=True, exist_ok=True))
             
-            # Robocopy verwenden wenn verfügbar und gewünscht
-            if use_robocopy and self._is_robocopy_available():
+            # Robocopy unterstützt keine dateiweise Rückfrage bei geänderten Dateien.
+            if (
+                confirm_overwrite is None
+                and use_robocopy
+                and self._is_robocopy_available()
+            ):
                 return self._sync_with_robocopy(source_path, target_path)
             else:
-                return self._sync_with_python(source_path, target_path)
+                return self._sync_with_python(
+                    source_path, target_path, confirm_overwrite=confirm_overwrite
+                )
                 
         except Exception as e:
             self.logger.error(f"Fehler bei Verzeichnis-Synchronisation: {e}")
@@ -267,7 +275,22 @@ class FileSync:
             self.logger.error(f"Fehler bei robocopy-Synchronisation: {e}")
             return {"success": False, "error": str(e)}
     
-    def _sync_with_python(self, source_path, target_path):
+    @staticmethod
+    def _files_have_same_content(first_path, second_path):
+        """Vergleicht Datei-Inhalte ohne Abhängigkeit von Zeitstempeln."""
+        if first_path.stat().st_size != second_path.stat().st_size:
+            return False
+
+        with first_path.open("rb") as first_file, second_path.open("rb") as second_file:
+            while True:
+                first_chunk = first_file.read(1024 * 1024)
+                second_chunk = second_file.read(1024 * 1024)
+                if first_chunk != second_chunk:
+                    return False
+                if not first_chunk:
+                    return True
+
+    def _sync_with_python(self, source_path, target_path, confirm_overwrite=None):
         """Synchronisation mit Python (Fallback)"""
         try:
             self.logger.info("Verwende Python für Synchronisation")
@@ -297,14 +320,25 @@ class FileSync:
                     # Zielverzeichnis erstellen
                     target_file.parent.mkdir(parents=True, exist_ok=True)
                     
-                    # Datei kopieren nur wenn sie neuer ist oder nicht existiert
-                    if not target_file.exists() or source_file.stat().st_mtime > target_file.stat().st_mtime:
+                    if not target_file.exists():
                         shutil.copy2(source_file, target_file)
                         copied_files += 1
                         self.logger.debug(f"Kopiert: {rel_path}")
+                    elif not self._files_have_same_content(source_file, target_file):
+                        if confirm_overwrite is not None and confirm_overwrite(
+                            source_file, target_file
+                        ):
+                            shutil.copy2(source_file, target_file)
+                            copied_files += 1
+                            self.logger.debug(f"Nach Bestätigung überschrieben: {rel_path}")
+                        else:
+                            skipped_files += 1
+                            self.logger.info(
+                                "Geänderte Datei nicht überschrieben: %s", rel_path
+                            )
                     else:
                         skipped_files += 1
-                        self.logger.debug(f"Übersprungen (nicht neuer): {rel_path}")
+                        self.logger.debug(f"Übersprungen (Inhalt identisch): {rel_path}")
                         
                 except Exception as e:
                     error_msg = f"Fehler beim Kopieren von {rel_path}: {e}"
@@ -315,7 +349,10 @@ class FileSync:
             
             return {
                 "success": True,
-                "message": f"Datei-Synchronisation erfolgreich: {copied_files} Dateien kopiert, {skipped_files} übersprungen",
+                "message": (
+                    f"Datei-Synchronisation erfolgreich: {copied_files} Dateien kopiert, "
+                    f"{skipped_files} übersprungen"
+                ),
                 "copied_files": copied_files,
                 "skipped_files": skipped_files,
                 "errors": errors

@@ -1305,8 +1305,7 @@ class PCKonfiguratorGUI:
     def _sync_file_templates(self, office_settings: dict) -> dict:
         """Kopiert/aktualisiert die mitgelieferte Datei-Vorlagen-Bibliothek im Zielverzeichnis.
 
-        Nutzt robocopy im Update-Modus (überspringt neuere/vorhandene Zieldateien), damit
-        eigene, nachträglich hinzugefügte oder geänderte Vorlagen nicht überschrieben werden.
+        Bei abweichenden vorhandenen Dateien wird vor dem Überschreiben einzeln nachgefragt.
         """
         try:
             target_dir = self._get_target_datei_vorlagen_dir(office_settings)
@@ -1319,7 +1318,11 @@ class PCKonfiguratorGUI:
                 ablage_result["performed"] = True
 
             source_dir = self.app_dir / "data" / "Datei-Vorlagen"
-            result = self.file_sync.sync_directories(source_dir, target_dir)
+            result = self.file_sync.sync_directories(
+                source_dir,
+                target_dir,
+                confirm_overwrite=self._confirm_template_overwrite,
+            )
             result["ablage"] = ablage_result
             if not result.get("success"):
                 return result
@@ -1333,6 +1336,40 @@ class PCKonfiguratorGUI:
             self.logger.error("Datei-Vorlagen-Synchronisation fehlgeschlagen: %s", exc, exc_info=True)
             error_text = describe_filesystem_error(exc) if isinstance(exc, OSError) else str(exc)
             return {"success": False, "error": error_text}
+
+    def _confirm_template_overwrite(self, source_file: Path, target_file: Path) -> bool:
+        """Fragt auf dem UI-Thread nach, bevor eine abweichende Vorlage ersetzt wird."""
+        decision = {}
+        completed = threading.Event()
+
+        def ask():
+            try:
+                source_size = source_file.stat().st_size
+                target_size = target_file.stat().st_size
+                decision["confirmed"] = messagebox.askyesno(
+                    "Datei-Vorlage überschreiben?",
+                    "Die vorhandene Datei unterscheidet sich von der empfohlenen "
+                    "aktualisierten Vorlage.\n\n"
+                    f"Datei: {target_file.name}\n"
+                    f"Vorhandene Datei: {target_size:,} Bytes\n"
+                    f"Neue Vorlage: {source_size:,} Bytes\n\n"
+                    "Soll die vorhandene Datei durch die empfohlene Anpassung "
+                    "überschrieben werden?\n\n"
+                    "Ja: Datei überschreiben\n"
+                    "Nein: Vorhandene Datei beibehalten",
+                    icon="question",
+                    parent=self.root,
+                )
+            except Exception as exc:
+                decision["error"] = exc
+            finally:
+                completed.set()
+
+        self.root.after(0, ask)
+        completed.wait()
+        if "error" in decision:
+            raise decision["error"]
+        return bool(decision.get("confirmed", False))
 
     def _sync_building_blocks_backup(self, office_settings: dict) -> dict:
         """Synchronisiert die persönliche Building-Blocks-Datei mit der Ablage."""
