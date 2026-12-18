@@ -44,7 +44,11 @@ def get_status_color(kind: str):
 
 def create_scrollable_page(tab_frame):
     """Erzeugt einen standardisierten Scroll-Container für umfangreiche Tabs."""
-    page = ctk.CTkScrollableFrame(tab_frame, fg_color="transparent")
+    tabview = tab_frame.master
+    page_color = tabview.cget("fg_color")
+    if page_color == "transparent":
+        page_color = tabview.cget("bg_color")
+    page = ctk.CTkScrollableFrame(tab_frame, fg_color=page_color)
     page.pack(fill="both", expand=True, padx=10, pady=10)
     return page
 
