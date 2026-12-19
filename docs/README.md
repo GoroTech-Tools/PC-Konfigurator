@@ -6,15 +6,13 @@ beschreibt den Quellstand des jeweiligen Branches.
 
 Diese Dokumentation ist zielgruppenspezifisch aufgebaut:
 
-- **[Schnellstart.md](./Schnellstart.md)** – Download, Vorbereitung und erster Start im einfachen Modus
+- **[MERKBLATT PC-KONFIGURATOR.PDF](./Merkblatt%20PC-Konfigurator.pdf)** – Download, Vorbereitung und erster Start im einfachen Modus
 - **[DOKUMENTATION_ANWENDER.md](./DOKUMENTATION_ANWENDER.md)**  
   Bedienung, Voraussetzungen, Schritt-für-Schritt-Anleitung, Fehlerbehebung
 - **[DOKUMENTATION_TECHNIK.md](./DOKUMENTATION_TECHNIK.md)**  
   Architektur, Build/Release, CI/CD, Wartung und technische Details
 - **[DOKUMENTATION_DIAGRAMME.md](./DOKUMENTATION_DIAGRAMME.md)**  
   Übersicht der Mermaid-Quellen und erzeugten SVG-Diagramme
-- **[Migrationsplan_GUI_Angleichung_AP1.md](./_archive/Migrationsplan_GUI_Angleichung_AP1.md)** *(archiviert)*  
-  Abgeschlossener Migrationsplan zur GUI-Angleichung an den AP1-Konfigurator (Stand 31.05.2026)
 
 ## Empfohlener Einstieg
 

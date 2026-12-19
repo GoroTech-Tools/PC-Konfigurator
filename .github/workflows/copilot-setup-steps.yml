@@ -1,0 +1,48 @@
+name: Copilot Setup Steps
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/copilot-setup-steps.yml
+      - src/tools/lint-markdown.ps1
+      - .markdownlint.json
+      - .markdownlintignore
+  pull_request:
+    paths:
+      - .github/workflows/copilot-setup-steps.yml
+      - src/tools/lint-markdown.ps1
+      - .markdownlint.json
+      - .markdownlintignore
+
+jobs:
+  copilot-setup-steps:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Install PowerShell
+        shell: bash
+        run: |
+          set -euo pipefail
+          . /etc/os-release
+          sudo apt-get update
+          sudo apt-get install -y wget apt-transport-https software-properties-common
+          wget -q "https://packages.microsoft.com/config/ubuntu/${VERSION_ID}/packages-microsoft-prod.deb"
+          sudo dpkg -i packages-microsoft-prod.deb
+          rm packages-microsoft-prod.deb
+          sudo apt-get update
+          sudo apt-get install -y powershell
+          pwsh --version
+
+      - name: Set up Node.js for Markdown linting
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Verify Markdown lint routine
+        shell: pwsh
+        run: ./src/tools/lint-markdown.ps1 -Quiet

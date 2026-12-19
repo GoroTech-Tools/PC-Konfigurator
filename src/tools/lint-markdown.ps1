@@ -40,8 +40,8 @@ if ($Fix) {
 
 $runner = $null
 
-$globalNpmBin = Join-Path $env:APPDATA 'npm'
-$programFilesNodeBin = Join-Path $env:ProgramFiles 'nodejs'
+$globalNpmBin = if ($env:APPDATA) { Join-Path $env:APPDATA 'npm' } else { $null }
+$programFilesNodeBin = if ($env:ProgramFiles) { Join-Path $env:ProgramFiles 'nodejs' } else { $null }
 $originalPath = $env:PATH
 foreach ($extraPath in @($programFilesNodeBin, $globalNpmBin)) {
     if ($extraPath -and (Test-Path $extraPath) -and ($env:PATH -notlike "*$extraPath*")) {
@@ -50,14 +50,14 @@ foreach ($extraPath in @($programFilesNodeBin, $globalNpmBin)) {
 }
 $candidateMarkdownlint = @(
     (Get-Command markdownlint -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source -First 1),
-    (Join-Path $globalNpmBin 'markdownlint.cmd'),
-    (Join-Path $programFilesNodeBin 'markdownlint.cmd')
+    $(if ($globalNpmBin) { Join-Path $globalNpmBin 'markdownlint.cmd' }),
+    $(if ($programFilesNodeBin) { Join-Path $programFilesNodeBin 'markdownlint.cmd' })
 ) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
 
 $candidateNpx = @(
     (Get-Command npx -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source -First 1),
-    (Join-Path $globalNpmBin 'npx.cmd'),
-    (Join-Path $programFilesNodeBin 'npx.cmd')
+    $(if ($globalNpmBin) { Join-Path $globalNpmBin 'npx.cmd' }),
+    $(if ($programFilesNodeBin) { Join-Path $programFilesNodeBin 'npx.cmd' })
 ) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
 
 if ($candidateMarkdownlint) {
