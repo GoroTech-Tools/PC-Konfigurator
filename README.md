@@ -31,8 +31,6 @@ flowchart LR
   G --> H
 ```
 
-![Ablaufübersicht PC-Konfigurator](docs/diagramme/anwender_ablauf.svg)
-
 _Mermaid-Quelle: `docs/diagramme/anwender_ablauf.mmd`_
 
 ## Hauptfunktionen
@@ -289,7 +287,7 @@ der Windows-EXE benötigt weiterhin eine Windows-Umgebung.
 - `docs/README.md` – Dokumentations-Einstieg
 - `docs/DOKUMENTATION_ANWENDER.md` – Detaillierte Benutzeranleitung
 - `docs/DOKUMENTATION_TECHNIK.md` – Technische Dokumentation
-- `docs/DOKUMENTATION_DIAGRAMME.md` – Mermaid-Quellen und SVG-Grafiken
+- `docs/diagramme/DOKUMENTATION_DIAGRAMME.md` – Übersicht der Mermaid-Quellen
 - `src/` – Vollständiger Source-Code
 - Inline-Kommentare in den Modulen
 

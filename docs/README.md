@@ -11,8 +11,8 @@ Diese Dokumentation ist zielgruppenspezifisch aufgebaut:
   Bedienung, Voraussetzungen, Schritt-für-Schritt-Anleitung, Fehlerbehebung
 - **[DOKUMENTATION_TECHNIK.md](./DOKUMENTATION_TECHNIK.md)**  
   Architektur, Build/Release, CI/CD, Wartung und technische Details
-- **[DOKUMENTATION_DIAGRAMME.md](./DOKUMENTATION_DIAGRAMME.md)**  
-  Übersicht der Mermaid-Quellen und erzeugten SVG-Diagramme
+- **[DOKUMENTATION_DIAGRAMME.md](./diagramme/DOKUMENTATION_DIAGRAMME.md)**
+  Übersicht der ausgelagerten Mermaid-Quellen
 
 ## Empfohlener Einstieg
 

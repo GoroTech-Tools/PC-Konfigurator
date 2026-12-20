@@ -22,8 +22,6 @@ flowchart LR
    F --> G[Word Excel Outlook Templates]
 ```
 
-![Systemüberblick Dokumentation Technik](diagramme/technik_systemuebersicht.svg)
-
 _Mermaid-Quelle: `docs/diagramme/technik_systemuebersicht.mmd`_
 
 ## 2. Wichtige Projektstruktur
@@ -159,8 +157,6 @@ flowchart TD
    K --> L[Statusausgabe und Logs]
 ```
 
-![Datenfluss Dokumentation Technik](diagramme/technik_datenfluss.svg)
-
 _Mermaid-Quelle: `docs/diagramme/technik_datenfluss.mmd`_
 
 ## 4. Build-Pipeline (lokal)
@@ -287,8 +283,6 @@ flowchart LR
    D --> E[release ZIP + Release Notes]
    E --> F[Git Tag und GitHub Release]
 ```
-
-![Build-Release-Pipeline](diagramme/release_pipeline.svg)
 
 _Mermaid-Quelle: `docs/diagramme/release_pipeline.mmd`_
 

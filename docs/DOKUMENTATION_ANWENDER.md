@@ -25,8 +25,6 @@ flowchart LR
   H --> I
 ```
 
-![Ablauf Dokumentation Anwender](diagramme/anwender_ablauf.svg)
-
 _Mermaid-Quelle: `docs/diagramme/anwender_ablauf.mmd`_
 
 ### 1. Programm starten

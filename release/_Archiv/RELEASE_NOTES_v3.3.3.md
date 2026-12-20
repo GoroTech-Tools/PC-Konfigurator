@@ -13,7 +13,6 @@ Datum: 2026-05-31
 - Dokumentationsdiagramme nach dem Release ergänzt, analog zu den Schwesterprojekten.
 - Neue Datei: `docs/DOKUMENTATION_DIAGRAMME.md` als zentrale Übersicht.
 - Neue Diagrammquellen: `docs/diagramme/*.mmd`.
-- Neue Diagrammgrafiken: `docs/diagramme/*.svg`.
 
 ## Nachträgliche Release-Pflege (31.05.2026, funktional)
 
