@@ -237,6 +237,21 @@ Der Build-Prozess ergänzt automatisch:
 - Dokumentation
 - Hidden-Attribute für `logs`
 
+#### Linux-Entwicklungsumgebung
+
+Für Tests und Markdown-Prüfungen werden Python mit `venv`, `pip` und Tkinter, Node.js
+mit npm, Git, curl, tar und sha256sum benötigt. Das Setup installiert
+PowerShell bei Bedarf projektlokal sowie die Python- und Markdown-Abhängigkeiten:
+
+```bash
+bash src/tools/setup-linux.sh
+source src/tools/activate-linux.sh
+```
+
+In jeder neuen Shell muss die Aktivierung erneut ausgeführt werden. Der
+Copilot-Cloud-Agent führt das Setup beim Start automatisch aus. Die Erstellung
+der Windows-EXE benötigt weiterhin eine Windows-Umgebung.
+
 ## Technische Details
 
 ### Sicherheit und Template-Schutz

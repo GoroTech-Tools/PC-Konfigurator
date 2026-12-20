@@ -137,6 +137,8 @@ jobs:
           echo "path=$notes_path" >> "$GITHUB_OUTPUT"
           version="${notes_path##*/RELEASE_NOTES_v}"
           version="${version%.md}"
+          test -f 'docs/Merkblatt PC-Konfigurator.pdf'
+          grep -Fq -- "[Merkblatt PC-Konfigurator (PDF)](https://github.com/GoroTech-Tools/PC-Konfigurator/blob/v${version}/docs/Merkblatt%20PC-Konfigurator.pdf)" "$notes_path"
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Publish GitHub release

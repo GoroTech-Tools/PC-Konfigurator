@@ -176,6 +176,7 @@ _Mermaid-Quelle: `docs/diagramme/technik_datenfluss.mmd`_
 - PyInstaller-Build (bevorzugt via `.spec`)
 - Post-Build über `src/post_build.py`
 - Optionales ZIP-Release (`-SkipZip` überspringt)
+- Release Notes mit Merkblatt-Link auf den jeweiligen Release-Tag
 
 ### 4.3 Post-Build (`src/post_build.py`)
 

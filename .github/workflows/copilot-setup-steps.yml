@@ -5,13 +5,23 @@ on:
   push:
     paths:
       - .github/workflows/copilot-setup-steps.yml
+      - src/tools/setup-linux.sh
+      - src/tools/activate-linux.sh
       - src/tools/lint-markdown.ps1
+      - requirements-build.txt
+      - package.json
+      - package-lock.json
       - .markdownlint.json
       - .markdownlintignore
   pull_request:
     paths:
       - .github/workflows/copilot-setup-steps.yml
+      - src/tools/setup-linux.sh
+      - src/tools/activate-linux.sh
       - src/tools/lint-markdown.ps1
+      - requirements-build.txt
+      - package.json
+      - package-lock.json
       - .markdownlint.json
       - .markdownlintignore
 
@@ -24,25 +34,20 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v7
 
-      - name: Install PowerShell
-        shell: bash
-        run: |
-          set -euo pipefail
-          . /etc/os-release
-          sudo apt-get update
-          sudo apt-get install -y wget apt-transport-https software-properties-common
-          wget -q "https://packages.microsoft.com/config/ubuntu/${VERSION_ID}/packages-microsoft-prod.deb"
-          sudo dpkg -i packages-microsoft-prod.deb
-          rm packages-microsoft-prod.deb
-          sudo apt-get update
-          sudo apt-get install -y powershell
-          pwsh --version
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
 
-      - name: Set up Node.js for Markdown linting
+      - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22'
 
-      - name: Verify Markdown lint routine
-        shell: pwsh
-        run: ./src/tools/lint-markdown.ps1 -Quiet
+      - name: Set up and verify development tools
+        shell: bash
+        run: |
+          bash src/tools/setup-linux.sh
+          echo "$GITHUB_WORKSPACE/.tools/powershell-7.7.1" >> "$GITHUB_PATH"
+          echo "$GITHUB_WORKSPACE/.venv/bin" >> "$GITHUB_PATH"
+          echo "$GITHUB_WORKSPACE/node_modules/.bin" >> "$GITHUB_PATH"

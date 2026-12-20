@@ -149,6 +149,7 @@ function New-ReleaseNotesFile {
     $buildDate = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss')
     $displayDate = (Get-Date).ToString('yyyy-MM-dd')
     $releaseUrl = "https://github.com/GoroTech-Tools/PC-Konfigurator/releases/tag/v$Version"
+    $merkblattUrl = "https://github.com/GoroTech-Tools/PC-Konfigurator/blob/v$Version/docs/Merkblatt%20PC-Konfigurator.pdf"
     $zipDownloadUrl = if ($ZipFileName) {
         "https://github.com/GoroTech-Tools/PC-Konfigurator/releases/download/v$Version/$ZipFileName"
     } else {
@@ -198,6 +199,7 @@ function New-ReleaseNotesFile {
         "",
         "- [Release-Seite v$Version]($releaseUrl)",
         $(if ($zipDownloadUrl) { "- [ZIP direkt herunterladen]($zipDownloadUrl)" } else { "- ZIP-Direktdownload wird nach der ZIP-Erstellung ergänzt." }),
+        "- [Merkblatt PC-Konfigurator (PDF)]($merkblattUrl)",
         "",
         "## Highlights",
         "",
