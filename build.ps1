@@ -242,7 +242,7 @@ function New-ReleaseNotesFile {
     return $notesPath
 }
 
-function Move-PreviousReleaseArtifact {
+function Remove-PreviousReleaseArtifact {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory = $true)]
@@ -255,43 +255,20 @@ function Move-PreviousReleaseArtifact {
         return
     }
 
-    $archiveDir = Join-Path $ReleaseDir '_Archiv'
     $versionPattern = '^(?:PC-Konfigurator-v|RELEASE_NOTES_v)(?<Version>\d+\.\d+\.\d+)(?:\.zip|\.md)?$'
     $previousArtifacts = Get-ChildItem -Path $ReleaseDir -Force -ErrorAction SilentlyContinue |
         Where-Object {
             $_.Name -match $versionPattern -and $matches.Version -ne $CurrentVersion
         }
 
-    if (-not $previousArtifacts) {
-        return
+    foreach ($artifact in $previousArtifacts) {
+        Remove-Item -LiteralPath $artifact.FullName -Recurse -Force -ErrorAction Stop
+        Write-Host "Älteres Release-Artefakt entfernt: $($artifact.Name)" -ForegroundColor DarkGray
     }
 
-    New-Item -ItemType Directory -Path $archiveDir -Force | Out-Null
-    foreach ($artifact in $previousArtifacts) {
-        $targetPath = Join-Path $archiveDir $artifact.Name
-        if (Test-Path $targetPath) {
-            Remove-Item -LiteralPath $targetPath -Recurse -Force -ErrorAction Stop
-        }
-
-        $archived = $false
-        for ($attempt = 1; $attempt -le 3; $attempt++) {
-            try {
-                Move-Item -LiteralPath $artifact.FullName -Destination $targetPath -Force -ErrorAction Stop
-                $archived = $true
-                break
-            } catch {
-                if ($attempt -lt 3) {
-                    Write-Host "Archivierung wartet auf OneDrive-Freigabe ($attempt/3): $($artifact.Name)" -ForegroundColor Yellow
-                    Start-Sleep -Milliseconds 1000
-                } else {
-                    Write-Host "Warnung: Älteres Release konnte wegen einer Dateisperre nicht archiviert werden: $($artifact.Name)" -ForegroundColor Yellow
-                }
-            }
-        }
-
-        if ($archived) {
-            Write-Host "Älteres Release archiviert: $($artifact.Name) -> release/_Archiv/" -ForegroundColor DarkGray
-        }
+    $archiveDir = Join-Path $ReleaseDir '_Archiv'
+    if (Test-Path $archiveDir) {
+        Remove-Item -LiteralPath $archiveDir -Recurse -Force -ErrorAction Stop
     }
 }
 
@@ -683,7 +660,7 @@ if ($buildDir) {
 
     $releaseDir = Join-Path $PSScriptRoot 'release'
     $notesVersion = if ($newVersion) { $newVersion } else { 'manual' }
-    Move-PreviousReleaseArtifact -ReleaseDir $releaseDir -CurrentVersion $notesVersion
+    Remove-PreviousReleaseArtifact -ReleaseDir $releaseDir -CurrentVersion $notesVersion
     $null = New-ReleaseNotesFile `
         -Version $notesVersion `
         -BuildDirName $buildDir.Name `

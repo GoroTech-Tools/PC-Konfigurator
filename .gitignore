@@ -19,12 +19,9 @@ data/*
 !data/Datei-Vorlagen/**
 logs/
 **/_archive/
-release/_Archiv/
-!release/_Archiv/
-release/_Archiv/*.zip
-release/_Archiv/PC-Konfigurator-v*/
 release/*.zip
 release/PC-Konfigurator-v*/
+release/RELEASE_NOTES_v*.md
 *.spec
 !src/PC-Konfigurator.spec
 
