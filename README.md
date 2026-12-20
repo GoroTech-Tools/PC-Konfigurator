@@ -254,6 +254,10 @@ der Windows-EXE benötigt weiterhin eine Windows-Umgebung.
 
 ### Sicherheit und Template-Schutz
 
+- GitHub Actions prüft Python-Code mit CodeQL und die abrufbare Git-Historie mit
+  Gitleaks bei Pushes auf `main`, Pull Requests und wöchentlich. CodeQL-Ergebnisse
+  erscheinen unter GitHub Code Scanning; Gitleaks-Funde stehen maskiert im
+  Workflow-Protokoll. Dies ersetzt keinen GitHub Push-Schutz.
 - ZIP-Integritätsprüfung vor Template-Bearbeitung
 - Automatische Backup-Erstellung mit Rollback
 - XML-sichere Modifikationen mit Namespace-Unterstützung
