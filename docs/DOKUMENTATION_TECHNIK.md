@@ -235,18 +235,24 @@ unabhängige Arbeitsänderungen bleiben weiterhin ausgeschlossen.
     `_clean_old_robocopy_logs()` behält die neuesten drei Logs.
     Optional verarbeitet die Synchronisation nach erfolgreichem Kopieren die
     Löschvorgaben aus `data/Aktualisierungen`. Jede dort abgelegte Originaldatei
-    bezeichnet über ihren relativen Pfad die entsprechende Datei im Ziel
-    `Datei-Vorlagen`. Gleiche Inhalte werden ohne Rückfrage gelöscht, bei
+    bezeichnet direkt im Aktualisierungsordner alle gleichnamigen Dateien im
+    Zielbaum `Datei-Vorlagen`, in Unterordnern nur den entsprechenden relativen
+    Pfad. Dateinamen werden unabhängig von Groß-/Kleinschreibung verglichen;
+    verknüpfte Zielverzeichnisse werden nicht durchsucht. Gleichzeitige globale
+    und pfadbezogene Löschvorgaben für denselben Namen sind unzulässig.
+    Gleiche Inhalte werden ohne Rückfrage gelöscht, bei
     Abweichungen wird die Löschung einzeln bestätigt. Ohne Bestätigung bleibt
     die Datei erhalten. Fehlende Dateien werden übersprungen; Verzeichnisse
     werden nicht gelöscht. Ein gleichzeitiges Vorkommen des Pfads in der
-    Vorlagenquelle ist ein Fehler. Abgelehnte Löschungen werden beim nächsten
+    Vorlagenquelle ist ein Fehler (bei globaler Löschvorgabe genügt derselbe
+    Dateiname an beliebiger Stelle). Abgelehnte Löschungen werden beim nächsten
     Lauf erneut angeboten. Die Originaldateien müssen unverändert und dauerhaft
     in `Aktualisierungen` verbleiben; `.gitkeep` im Wurzelverzeichnis
     ist lediglich ein Platzhalter und keine Löschvorgabe. Löschfehler werden als
-    Synchronisationsfehler gemeldet. Im Entwicklungsmodus werden beide
-    Verzeichnisse direkt aus dem Projekt gelesen; im EXE-Modus aus dem
-    vorbereiteten Laufzeitverzeichnis.
+    Synchronisationsfehler gemeldet. Die Verzeichnisse werden direkt aus dem
+    Projekt bzw. dem aktuellen EXE-Bundle gelesen, nicht aus einer eventuell
+    veralteten Laufzeitkopie. Neue Löschvorgaben erfordern daher einen neuen
+    Build; Änderungen nur am externen Release-Ordner aktualisieren die EXE nicht.
   - `reset_directory_from_source()` – löscht das Ziel vollständig (`shutil.rmtree`)
     und ersetzt es 1:1 durch die Quelle (`shutil.copytree`). Wird nur ausgeführt,
     wenn der Anwender die Option „Datei-Vorlagen zurücksetzen“ im Konfiguration-Tab

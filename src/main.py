@@ -1266,8 +1266,6 @@ class PCKonfiguratorGUI:
         return base / "Datei-Vorlagen"
 
     def _get_template_data_dir(self) -> Path:
-        if getattr(sys, "frozen", False):
-            return self.app_dir / "data"
         return get_bundle_root() / "data"
 
     def _reset_file_templates(self, office_settings: dict) -> dict:

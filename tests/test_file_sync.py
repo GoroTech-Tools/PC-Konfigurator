@@ -186,6 +186,56 @@ class RetiredTemplateTests(unittest.TestCase):
         self.assertTrue(self.run_sync(lambda *_: True)["success"])
         self.assertFalse(target.exists())
 
+    def test_flat_marker_matches_all_nested_files_and_prompts_for_changes(self):
+        marker = self.write(self.updates, "Lieferverzug DBK.dotx", b"original")
+        first = self.write(self.target, "Firma/Schriftverkehr/Lieferverzug DBK.dotx", b"original")
+        second = self.write(self.target, "andere/LIEFERVERZUG DBK.DOTX", b"changed")
+        third = self.write(self.target, "Lieferverzug DBK.dotx", b"original")
+        other = self.write(self.target, "Firma/unrelated.dotx", b"original")
+        prompt = Mock(return_value=False)
+
+        result = self.run_sync(prompt)
+
+        self.assertTrue(result["success"])
+        self.assertEqual(result["deleted_files"], 2)
+        self.assertEqual(result["retained_files"], 1)
+        self.assertFalse(first.exists())
+        self.assertFalse(third.exists())
+        self.assertTrue(second.exists())
+        self.assertTrue(other.exists())
+        prompt.assert_called_once_with(marker, second)
+        self.assertTrue(self.run_sync(lambda *_: True)["success"])
+        self.assertFalse(second.exists())
+
+    def test_flat_marker_conflicting_with_nested_active_template_fails(self):
+        self.write(self.updates, "alt.dotx", b"old")
+        self.write(self.source, "folder/ALT.DOTX", b"old")
+        target = self.write(self.target, "other/alt.dotx", b"old")
+        result = self.run_sync()
+        self.assertFalse(result["success"])
+        self.assertIn("gleichzeitig", result["error"])
+        self.assertTrue(target.exists())
+
+    def test_overlapping_global_and_path_specific_markers_are_rejected(self):
+        self.write(self.updates, "alt.dotx", b"old")
+        self.write(self.updates, "folder/alt.dotx", b"old")
+        target = self.write(self.target, "folder/alt.dotx", b"old")
+        result = self.run_sync()
+        self.assertFalse(result["success"])
+        self.assertIn("Mehrdeutig", result["error"])
+        self.assertTrue(target.exists())
+
+    def test_flat_marker_skips_linked_directories(self):
+        self.write(self.updates, "alt.dotx", b"old")
+        outside = self.write(self.target.parent, "outside/alt.dotx", b"old")
+        try:
+            (self.target / "linked").symlink_to(outside.parent, target_is_directory=True)
+        except OSError as exc:
+            self.skipTest(f"Symbolische Links nicht verfügbar: {exc}")
+        result = self.run_sync()
+        self.assertTrue(result["success"])
+        self.assertTrue(outside.exists())
+
     def test_conflicting_active_template_fails_before_copy_or_delete(self):
         self.write(self.updates, "alt.dotx", b"old")
         target = self.write(self.target, "alt.dotx", b"old")

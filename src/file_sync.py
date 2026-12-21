@@ -60,6 +60,9 @@ class FileSync:
                 return {"success": False, "error": f"Quellverzeichnis nicht gefunden: {source_path}"}
 
             retired_files = self._retired_template_files(source_path, updates_path)
+            self.logger.info(
+                "Löschvorgaben aus %s: %d Datei(en)", updates_path, len(retired_files)
+            )
 
             # Zielverzeichnis erstellen falls nicht vorhanden
             retry_on_oserror(lambda: target_path.mkdir(parents=True, exist_ok=True))
@@ -138,12 +141,53 @@ class FileSync:
                 else:
                     raise ValueError(f"Vorlage und Löschvorgabe existieren gleichzeitig: {relative}")
                 files.append((relative, marker))
+
+        flat_list = [relative.name.casefold() for relative, _ in files if len(relative.parts) == 1]
+        flat_names = set(flat_list)
+        if len(flat_names) != len(flat_list):
+            raise ValueError("Mehrdeutige Löschvorgaben mit gleichem Dateinamen")
+        for relative, _ in files:
+            if len(relative.parts) > 1 and relative.name.casefold() in flat_names:
+                raise ValueError(f"Mehrdeutige Löschvorgaben für Dateiname: {relative.name}")
+        if flat_names:
+            for root, _, names in os.walk(source_path, onerror=raise_walk_error):
+                for name in names:
+                    if name.casefold() in flat_names:
+                        raise ValueError(
+                            "Vorlage und Löschvorgabe existieren gleichzeitig: "
+                            f"{(Path(root) / name).relative_to(source_path)}"
+                        )
         return files
 
     def _delete_retired_templates(self, target_path, retired_files, confirm_delete):
         deleted = retained = 0
         target_root = target_path.resolve()
-        for relative, marker in retired_files:
+        flat = {
+            relative.name.casefold(): marker
+            for relative, marker in retired_files if len(relative.parts) == 1
+        }
+        targets = [
+            (relative, marker)
+            for relative, marker in retired_files if len(relative.parts) > 1
+        ]
+        if flat:
+            def raise_walk_error(error):
+                raise error
+
+            for root, dirs, names in os.walk(target_path, followlinks=False, onerror=raise_walk_error):
+                root = Path(root)
+                for name in dirs[:]:
+                    directory = root / name
+                    if directory.is_symlink() or directory.is_junction():
+                        self.logger.warning("Verknüpftes Zielverzeichnis übersprungen: %s", directory)
+                        dirs.remove(name)
+                    elif name.casefold() in flat:
+                        targets.append((directory.relative_to(target_path), flat[name.casefold()]))
+                for name in names:
+                    marker = flat.get(name.casefold())
+                    if marker is not None:
+                        targets.append(((root / name).relative_to(target_path), marker))
+        for relative, marker in targets:
             if self.cancel_sync:
                 raise RuntimeError("Synchronisation abgebrochen")
             target_file = target_path / relative
