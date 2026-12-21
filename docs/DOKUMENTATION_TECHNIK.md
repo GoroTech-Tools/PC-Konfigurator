@@ -1,5 +1,12 @@
 # DOKUMENTATION_TECHNIK
 
+Dokumentationsstand: 21.12.2026
+
+Diese Fassung dokumentiert den aktuellen Quellstand, einschließlich
+Startmenü-Guard, verzögerungsresistentem Explorer-Neustart,
+Schnellzugriff-Anheftung, OneDrive-Retrys, Building-Blocks-Synchronisierung,
+Datei-Vorlagen-Retentionslogik und erweiterten Office-/COM-Optionen.
+
 ## 1. Architekturüberblick
 
 `PC-Konfigurator` besteht aus folgenden Schichten:
@@ -285,6 +292,25 @@ unabhängige Arbeitsänderungen bleiben weiterhin ausgeschlossen.
   in ein temporäres Verzeichnis und kopiert von dort wie zuvor ins Live-Profil.
   E-Mail-Signaturen bleiben unkomprimiert (i. d. R. klein, unkritisch für den
   Speicherbedarf).
+
+### 4.6 Schnellzugriff, Datenquellen und UI-Zustand
+
+- `src/quick_access.py` ermittelt den Desktoppfad des aktuellen Benutzers über
+  die Windows-Benutzereinstellungen und berücksichtigt OneDrive-Umleitungen.
+  Der Desktop wird beim Anwenden der Windows-Einstellungen am Explorer-
+  Schnellzugriff angeheftet. Weitere Verknüpfungen werden unter
+  `Datei-Vorlagen\Sonstiges\Explorer-Schnellzugriff` verwaltet.
+- `src/data_source_shortcut.py` legt bzw. aktualisiert im persönlichen
+  Dokumente-Verzeichnis eine Verknüpfung zu
+  `Datei-Vorlagen\Duisdorfer BüroKonzept KG\Datenquellen\Kontaktdaten DBK.xlsx`
+  an. Ist `Meine Datenquellen` nicht vorhanden, wird gegebenenfalls der bestehende
+  englische Ordner `My Data Sources` verwendet.
+- `src/ui/state_store.py` speichert Benutzer- und Wartungsoptionen zwischen
+  Starts. Die Zusammenfassung im Konfiguration-Tab wird aus denselben Variablen
+  erzeugt und zeigt das effektive Ziel sowie die aktivierten Wartungsoptionen.
+- Die Start- und Ausführungsansichten verwenden responsive Button-/Tab-
+  Darstellungen. Die Ausführung kann eine parallele zweite Aktion durch eine
+  Lauf-Sperre im Hauptfenster verhindern.
 
 ## 5. CI/CD und Releases
 

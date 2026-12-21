@@ -21,6 +21,11 @@ Diese Dokumentation ist zielgruppenspezifisch aufgebaut:
 
 ## Aktueller Funktionsumfang
 
+Dokumentationsstand: 21.12.2026
+
+Der aktuelle Quellstand umfasst die Konfiguration und Wartung der folgenden
+Bereiche:
+
 - Datei-Vorlagen werden bei jedem Lauf im Update-Modus abgeglichen: Neuere
   Quelldateien können ältere Zieldateien überschreiben.
 - Im erweiterten Modus lassen sich Datei-Vorlagen nach Bestätigung zurücksetzen.
@@ -42,6 +47,13 @@ Diese Dokumentation ist zielgruppenspezifisch aufgebaut:
 - Der Dokumente-Zielpfad berücksichtigt OneDrive-Umleitungen und verwendet ohne Umleitung den deutschen Ordner `Dokumente`.
 - Der vollständige Lauf verlangt vor dem Start eine Bestätigung, dass Edge und die Office-Anwendungen beendet wurden.
 - Der Desktop-Ordner bleibt beim Anwenden der Windows-Einstellungen im Explorer-Schnellzugriff angeheftet; OneDrive-Umleitungen werden berücksichtigt.
+- Startmenü- und Kontextmenü-Modus werden benutzerbezogen gespeichert und über
+  einen Benutzer-Autostart-Guard bei Anmeldung angewendet.
+- Der Explorer-Neustart prüft die Taskleisten-Initialisierung und versucht bei
+  Verzögerungen zusätzliche Wiederherstellungsvarianten.
+- Weitere angeheftete Ordner werden aus der Ablage gesichert und wiederhergestellt.
+- Eine Zusammenfassung vor dem Ausführungs-Tab zeigt Speicherort, Ablage,
+  Windows-Einstellungen und Office-/Wartungsoptionen.
 
 ## Projektkontext
 

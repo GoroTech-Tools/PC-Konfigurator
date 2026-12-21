@@ -17,6 +17,25 @@ Auswahl unterstützter Schriftfamilien.
 Die Anwendung konfiguriert automatisch Office-Programme, Windows-Einstellungen,
 Office-Vorlagen und benutzerspezifische Schriftarten.
 
+## Dokumentationsstand 21.12.2026
+
+Die Dokumentation berücksichtigt den aktuellen Quellstand einschließlich:
+
+- persistenter Auswahl von Windows- und Office-Einstellungen inklusive
+  Zusammenfassung vor dem Lauf;
+- Startmenü-/Kontextmenü-Modus, dauerhafte Benutzer-Autostart-Hinterlegung und
+  verzögerungsresistenten Explorer-Neustart;
+- Desktop-Anheftung im Explorer-Schnellzugriff und Sicherung weiterer
+  Schnellzugriff-Verknüpfungen;
+- Edge-/Signatur-Synchronisierung, OneDrive-Retry-Logik und diagnostische
+  Windows-Sicherheits-Hinweise;
+- Datei-Vorlagen-Synchronisierung, Löschvorgaben, einmaligen Reset und
+  berücksichtigten Datenquellen-Verknüpfung;
+- Building-Blocks-Sicherung, manuellen Word-Editor und optionalen
+  Office-Preclose;
+- Firmenmodus-Voreinstellung, COM-Synchronisierung, Office-Warm-up und
+  Outlook-Standardfonts einschließlich Office 2024 LTSC.
+
 ## Ablauf auf einen Blick
 
 ```mermaid

@@ -5,6 +5,13 @@ Diese Anleitung beschreibt den Quellstand des jeweiligen Branches.
 
 > Diese Datei enthält den vollständigen Inhalt der früheren `ANLEITUNG.md` aus dem Projektroot.
 
+Dokumentationsstand: 21.12.2026
+
+Diese Fassung beschreibt den aktuellen Programmstand und enthält die
+Startmenü-/Autostart-Erweiterung, robuste OneDrive-Zugriffe, die
+Building-Blocks-Funktionen, Edge-/Signatur-Synchronisierung, den
+Datei-Vorlagen-Reset sowie die erweiterten Office-/COM-Optionen.
+
 ## Schnellstart
 
 Der `PC-Konfigurator` wird als portable Windows-Anwendung ausgeliefert und kann

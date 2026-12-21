@@ -1,6 +1,8 @@
 flowchart LR
-    A[setup.ps1] --> B[build.ps1]
-    B --> C[PyInstaller Onefile]
-    C --> D[dist PC-Konfigurator-vX.Y.Z]
-    D --> E[release ZIP + Release Notes]
-    E --> F[Git Tag und GitHub Release]
+    A[setup.ps1] --> B[Markdown-Lint]
+    B --> C[build.ps1]
+    C --> D[PyInstaller Onefile]
+    D --> E[Post-Build Assets und Dokumentation]
+    E --> F[dist PC-Konfigurator-vX.Y.Z]
+    F --> G[release ZIP + Release Notes]
+    G --> H[Git Tag und GitHub Release]

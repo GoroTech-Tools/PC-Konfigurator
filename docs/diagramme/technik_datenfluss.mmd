@@ -5,9 +5,11 @@ flowchart TD
     D --> E{Bedienmodus}
     E -->|Einfach| F[Vollständige Konfiguration]
     E -->|Erweitert| G[Vollständige oder Office-only]
-    F --> H[Registry und Office-Schritte]
+    F --> H[Preclose und Laufprüfung]
     G --> H
-    H --> I[Template-Backup]
-    I --> J[Template-Anpassung]
-    J --> K[Template-Deployment]
-    K --> L[Statusausgabe und Logs]
+    H --> I[Datei-Vorlagen synchronisieren/reset]
+    I --> J[Windows- und Startmenü-Registry]
+    J --> K[Office-, Template- und Font-Anpassung]
+    K --> L[Building Blocks, Edge und Signaturen]
+    L --> M[Retry bei Dateisystemfehlern]
+    M --> N[Statusausgabe und Logs]
