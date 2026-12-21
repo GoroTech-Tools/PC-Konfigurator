@@ -184,6 +184,9 @@ Kopiert und validiert:
 - `README.md`
 - `src/BUILD-INFO.txt`
 
+`data/Aktualisierungen/` wird über die PyInstaller-Spezifikation in die EXE
+und über `build.ps1` in den Release-Ordner aufgenommen.
+
 Besonderheiten:
 
 - fehlertolerantes Kopieren (OneDrive-Placeholder-resilient)
@@ -218,8 +221,10 @@ unabhängige Arbeitsänderungen bleiben weiterhin ausgeschlossen.
 ### 4.5 Datei-Vorlagen-Reset, -Synchronisation und Fehlerdiagnose
 
 - `src/file_sync.py` (`FileSync`) stellt zwei Operationen bereit:
-  - `sync_directories()` – Update-Modus (robocopy `/XO`/Python-Fallback),
-    kopiert nur fehlende oder neuere Quelldateien, löscht nichts im Ziel.
+  - `sync_directories()` – Update-Modus (robocopy `/XO`/Python-Fallback).
+    Der Anwendungslauf verwendet wegen der dateiweisen Rückfragen den
+    Python-Modus: Fehlende Dateien werden kopiert und bei abweichenden Inhalten
+    wird vor dem Überschreiben gefragt.
     Läuft bei **jedem** Lauf (`_sync_file_templates` in `main.py`), damit die
     mitgelieferte Vorlagenbibliothek im Ziel `Datei-Vorlagen` abgeglichen wird.
     `sync_directories()` prüft über `_is_robocopy_available()`, ob robocopy
@@ -228,6 +233,20 @@ unabhängige Arbeitsänderungen bleiben weiterhin ausgeschlossen.
     mit `/E` und `/XO` aus und schließt definierte temporäre bzw. Systemdateien
     und -ordner aus. Erfolgreiche Läufe werden geprüft und protokolliert;
     `_clean_old_robocopy_logs()` behält die neuesten drei Logs.
+    Optional verarbeitet die Synchronisation nach erfolgreichem Kopieren die
+    Löschvorgaben aus `data/Aktualisierungen`. Jede dort abgelegte Originaldatei
+    bezeichnet über ihren relativen Pfad die entsprechende Datei im Ziel
+    `Datei-Vorlagen`. Gleiche Inhalte werden ohne Rückfrage gelöscht, bei
+    Abweichungen wird die Löschung einzeln bestätigt. Ohne Bestätigung bleibt
+    die Datei erhalten. Fehlende Dateien werden übersprungen; Verzeichnisse
+    werden nicht gelöscht. Ein gleichzeitiges Vorkommen des Pfads in der
+    Vorlagenquelle ist ein Fehler. Abgelehnte Löschungen werden beim nächsten
+    Lauf erneut angeboten. Die Originaldateien müssen unverändert und dauerhaft
+    in `Aktualisierungen` verbleiben; `.gitkeep` im Wurzelverzeichnis
+    ist lediglich ein Platzhalter und keine Löschvorgabe. Löschfehler werden als
+    Synchronisationsfehler gemeldet. Im Entwicklungsmodus werden beide
+    Verzeichnisse direkt aus dem Projekt gelesen; im EXE-Modus aus dem
+    vorbereiteten Laufzeitverzeichnis.
   - `reset_directory_from_source()` – löscht das Ziel vollständig (`shutil.rmtree`)
     und ersetzt es 1:1 durch die Quelle (`shutil.copytree`). Wird nur ausgeführt,
     wenn der Anwender die Option „Datei-Vorlagen zurücksetzen“ im Konfiguration-Tab

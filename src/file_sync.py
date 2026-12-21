@@ -9,6 +9,7 @@ Portiert aus dem ursprünglichen PowerShell-Skript (robocopy-Funktionalität).
 import os
 import shutil
 import logging
+import stat
 from pathlib import Path
 import subprocess
 import threading
@@ -43,7 +44,8 @@ class FileSync:
         ]
     
     def sync_directories(
-        self, source_path, target_path, use_robocopy=True, confirm_overwrite=None
+        self, source_path, target_path, use_robocopy=True, confirm_overwrite=None,
+        updates_path=None, confirm_delete=None,
     ):
         """Verzeichnisse synchronisieren"""
         try:
@@ -56,7 +58,9 @@ class FileSync:
             # Quellverzeichnis prüfen
             if not source_path.exists():
                 return {"success": False, "error": f"Quellverzeichnis nicht gefunden: {source_path}"}
-            
+
+            retired_files = self._retired_template_files(source_path, updates_path)
+
             # Zielverzeichnis erstellen falls nicht vorhanden
             retry_on_oserror(lambda: target_path.mkdir(parents=True, exist_ok=True))
             
@@ -66,16 +70,104 @@ class FileSync:
                 and use_robocopy
                 and self._is_robocopy_available()
             ):
-                return self._sync_with_robocopy(source_path, target_path)
+                result = self._sync_with_robocopy(source_path, target_path)
             else:
-                return self._sync_with_python(
+                result = self._sync_with_python(
                     source_path, target_path, confirm_overwrite=confirm_overwrite
                 )
-                
+
+            if result.get("success") and retired_files and result.get("errors"):
+                return {
+                    "success": False,
+                    "error": "Löschvorgaben nicht ausgeführt, da beim Kopieren Fehler auftraten: "
+                    + "; ".join(result["errors"]),
+                }
+            if result.get("success") and retired_files:
+                deletion = self._delete_retired_templates(
+                    target_path, retired_files, confirm_delete
+                )
+                result.update(deletion)
+                result["message"] += (
+                    f"; {deletion['deleted_files']} veraltete Dateien gelöscht, "
+                    f"{deletion['retained_files']} beibehalten"
+                )
+            return result
+
         except Exception as e:
             self.logger.error(f"Fehler bei Verzeichnis-Synchronisation: {e}")
             error_text = describe_filesystem_error(e) if isinstance(e, OSError) else str(e)
             return {"success": False, "error": error_text}
+
+    def _retired_template_files(self, source_path, updates_path):
+        """Ermittelt Löschvorgaben und erkennt widersprüchliche Vorlagen."""
+        if updates_path is None:
+            return []
+        updates_path = Path(updates_path)
+        try:
+            updates_path.lstat()
+        except FileNotFoundError:
+            return []
+        if not updates_path.is_dir() or updates_path.is_symlink() or updates_path.is_junction():
+            raise ValueError(f"Ungültiges Aktualisierungsverzeichnis: {updates_path}")
+
+        def raise_walk_error(error):
+            raise error
+
+        files = []
+        for root, dirs, names in os.walk(updates_path, followlinks=False, onerror=raise_walk_error):
+            root = Path(root)
+            for name in dirs:
+                directory = root / name
+                if (
+                    directory.is_symlink()
+                    or directory.is_junction()
+                    or not directory.resolve().is_relative_to(updates_path.resolve())
+                ):
+                    raise ValueError(f"Ungültiger Verzeichniseintrag: {directory}")
+            for name in names:
+                marker = root / name
+                relative = marker.relative_to(updates_path)
+                if relative == Path(".gitkeep"):
+                    continue
+                if marker.is_symlink() or not marker.is_file():
+                    raise ValueError(f"Ungültige Löschvorgabe: {marker}")
+                try:
+                    (source_path / relative).lstat()
+                except FileNotFoundError:
+                    pass
+                else:
+                    raise ValueError(f"Vorlage und Löschvorgabe existieren gleichzeitig: {relative}")
+                files.append((relative, marker))
+        return files
+
+    def _delete_retired_templates(self, target_path, retired_files, confirm_delete):
+        deleted = retained = 0
+        target_root = target_path.resolve()
+        for relative, marker in retired_files:
+            if self.cancel_sync:
+                raise RuntimeError("Synchronisation abgebrochen")
+            target_file = target_path / relative
+            if not target_file.resolve().is_relative_to(target_root):
+                raise ValueError(f"Löschziel liegt außerhalb des Zielverzeichnisses: {relative}")
+            for i in range(1, len(relative.parts) + 1):
+                component = target_path / Path(*relative.parts[:i])
+                if component.is_symlink() or component.is_junction():
+                    raise ValueError(f"Verknüpfung im Löschziel: {relative}")
+            try:
+                target_stat = target_file.lstat()
+            except FileNotFoundError:
+                continue
+            if not stat.S_ISREG(target_stat.st_mode):
+                raise ValueError(f"Löschziel ist keine Datei: {relative}")
+            if not self._files_have_same_content(marker, target_file):
+                if confirm_delete is None or not confirm_delete(marker, target_file):
+                    retained += 1
+                    self.logger.info("Geänderte Datei beibehalten: %s", relative)
+                    continue
+            retry_on_oserror(lambda: target_file.unlink(missing_ok=True))
+            deleted += 1
+            self.logger.info("Veraltete Datei gelöscht: %s", relative)
+        return {"deleted_files": deleted, "retained_files": retained}
 
     def reset_directory_from_source(self, source_path, target_path):
         """Löscht das Zielverzeichnis vollständig und ersetzt es 1:1 durch die Quelle."""

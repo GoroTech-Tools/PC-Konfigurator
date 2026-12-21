@@ -14,6 +14,8 @@ data/
 !data/
 data/*
 !data/Datei-Vorlagen/
+!data/Aktualisierungen/
+!data/Aktualisierungen/**
 !data/Fonts/
 !data/Fonts/**
 !data/Datei-Vorlagen/**

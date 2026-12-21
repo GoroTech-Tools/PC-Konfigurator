@@ -128,6 +128,143 @@ class TemplateSyncOverwriteTests(unittest.TestCase):
         self.assertEqual(result["skipped_files"], 1)
 
 
+class RetiredTemplateTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        root = pathlib.Path(self.temp.name)
+        self.source = root / "Datei-Vorlagen"
+        self.updates = root / "Aktualisierungen"
+        self.target = root / "Ziel"
+        for directory in (self.source, self.updates, self.target):
+            directory.mkdir()
+        self.sync = FileSync()
+
+    def write(self, root, relative, content):
+        path = root / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(content)
+        return path
+
+    def run_sync(self, confirm_delete=None):
+        return self.sync.sync_directories(
+            self.source, self.target, use_robocopy=False,
+            updates_path=self.updates, confirm_delete=confirm_delete,
+        )
+
+    def test_deletes_only_identical_matching_path_and_is_repeatable(self):
+        marker = self.write(self.updates, "nested/alt.dotx", b"old")
+        old = self.write(self.target, "nested/alt.dotx", b"old")
+        unrelated = self.write(self.target, "other/alt.dotx", b"old")
+        self.write(self.updates, ".gitkeep", b"")
+        placeholder_target = self.write(self.target, ".gitkeep", b"")
+        prompt = Mock()
+
+        result = self.run_sync(prompt)
+        self.assertTrue(result["success"])
+        self.assertEqual(result["deleted_files"], 1)
+        self.assertFalse(old.exists())
+        self.assertTrue(old.parent.is_dir())
+        self.assertTrue(unrelated.exists())
+        self.assertTrue(marker.exists())
+        self.assertTrue(placeholder_target.exists())
+        prompt.assert_not_called()
+        self.assertTrue(self.run_sync(prompt)["success"])
+
+    def test_changed_files_require_confirmation(self):
+        marker = self.write(self.updates, "alt.dotx", b"old")
+        target = self.write(self.target, "alt.dotx", b"new")
+        prompt = Mock(return_value=False)
+        result = self.run_sync(prompt)
+        self.assertTrue(result["success"])
+        self.assertEqual(result["retained_files"], 1)
+        self.assertEqual(target.read_bytes(), b"new")
+        prompt.assert_called_once_with(marker, target)
+
+        self.assertTrue(self.run_sync()["success"])
+        self.assertTrue(target.exists())
+        self.assertTrue(self.run_sync(lambda *_: True)["success"])
+        self.assertFalse(target.exists())
+
+    def test_conflicting_active_template_fails_before_copy_or_delete(self):
+        self.write(self.updates, "alt.dotx", b"old")
+        target = self.write(self.target, "alt.dotx", b"old")
+        self.write(self.source, "alt.dotx", b"new")
+        self.write(self.source, "new.dotx", b"new")
+
+        result = self.run_sync()
+
+        self.assertFalse(result["success"])
+        self.assertIn("gleichzeitig", result["error"])
+        self.assertTrue(target.exists())
+        self.assertFalse((self.target / "new.dotx").exists())
+
+    def test_failed_or_incomplete_copy_does_not_delete(self):
+        self.write(self.updates, "alt.dotx", b"old")
+        target = self.write(self.target, "alt.dotx", b"old")
+        for sync_result in (
+            {"success": False, "error": "copy failed"},
+            {"success": True, "message": "copy", "errors": ["copy failed"]},
+        ):
+            with self.subTest(sync_result=sync_result), patch.object(
+                self.sync, "_sync_with_python", return_value=sync_result
+            ):
+                result = self.run_sync()
+                self.assertFalse(result["success"])
+                self.assertTrue(target.exists())
+
+    def test_delete_error_is_reported(self):
+        self.write(self.updates, "alt.dotx", b"old")
+        self.write(self.target, "alt.dotx", b"old")
+        with patch("file_sync.retry_on_oserror", side_effect=[
+            None, PermissionError("Zugriff verweigert")
+        ]):
+            result = self.run_sync()
+        self.assertFalse(result["success"])
+        self.assertIn("Zugriff verweigert", result["error"])
+
+    def test_symlink_cannot_delete_outside_target(self):
+        self.write(self.updates, "nested/alt.dotx", b"old")
+        outside = self.write(self.target.parent, "outside/alt.dotx", b"old")
+        try:
+            (self.target / "nested").symlink_to(outside.parent, target_is_directory=True)
+        except OSError as exc:
+            self.skipTest(f"Symbolische Links nicht verfügbar: {exc}")
+
+        result = self.run_sync()
+        self.assertFalse(result["success"])
+        self.assertTrue(outside.exists())
+
+    def test_directory_at_retired_path_is_not_deleted(self):
+        self.write(self.updates, "alt.dotx", b"old")
+        (self.target / "alt.dotx").mkdir()
+        result = self.run_sync()
+        self.assertFalse(result["success"])
+        self.assertTrue((self.target / "alt.dotx").is_dir())
+
+    def test_symbolic_link_in_updates_is_rejected(self):
+        outside = self.write(self.target.parent, "outside/alt.dotx", b"old")
+        try:
+            (self.updates / "nested").symlink_to(outside.parent, target_is_directory=True)
+        except OSError as exc:
+            self.skipTest(f"Symbolische Links nicht verfügbar: {exc}")
+        result = self.run_sync()
+        self.assertFalse(result["success"])
+        self.assertTrue(outside.exists())
+
+    def test_retired_files_also_apply_after_robocopy(self):
+        self.write(self.updates, "alt.dotx", b"old")
+        target = self.write(self.target, "alt.dotx", b"old")
+        with patch.object(self.sync, "_is_robocopy_available", return_value=True), patch.object(
+            self.sync, "_sync_with_robocopy", return_value={"success": True, "message": "ok"}
+        ):
+            result = self.sync.sync_directories(
+                self.source, self.target, updates_path=self.updates
+            )
+        self.assertTrue(result["success"])
+        self.assertFalse(target.exists())
+
+
 class AblageCopyTests(unittest.TestCase):
     def test_creates_missing_destination_parent_directories(self):
         with tempfile.TemporaryDirectory() as temp_dir:

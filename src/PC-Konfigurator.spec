@@ -49,6 +49,7 @@ a = Analysis(
         collect_datas(str(BASE_DIR / 'pcconfig'), 'pcconfig') +
         collect_datas(str(ROOT_DIR / 'data' / 'Ablage'), 'data/Ablage') +
         collect_datas(str(ROOT_DIR / 'data' / 'Datei-Vorlagen'), 'data/Datei-Vorlagen') +
+        collect_datas(str(ROOT_DIR / 'data' / 'Aktualisierungen'), 'data/Aktualisierungen') +
         collect_datas(str(ROOT_DIR / 'data' / 'Fonts'), 'data/Fonts') +
         collect_datas(str(ROOT_DIR / 'docs'), 'docs') +
         src_py_files +

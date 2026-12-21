@@ -1265,6 +1265,11 @@ class PCKonfiguratorGUI:
             base = Path(drive + "\\") if drive else get_documents_directory()
         return base / "Datei-Vorlagen"
 
+    def _get_template_data_dir(self) -> Path:
+        if getattr(sys, "frozen", False):
+            return self.app_dir / "data"
+        return get_bundle_root() / "data"
+
     def _reset_file_templates(self, office_settings: dict) -> dict:
         """Löscht das Datei-Vorlagen-Zielverzeichnis und ersetzt es durch den Bundle-Stand.
 
@@ -1276,7 +1281,7 @@ class PCKonfiguratorGUI:
 
         try:
             target_dir = self._get_target_datei_vorlagen_dir(office_settings)
-            source_dir = self.app_dir / "data" / "Datei-Vorlagen"
+            source_dir = self._get_template_data_dir() / "Datei-Vorlagen"
             building_blocks_backup = target_dir / "Sonstiges" / "Building Blocks" / "Building Blocks.dotx"
             preserved_building_blocks = None
             if building_blocks_backup.is_file():
@@ -1318,11 +1323,14 @@ class PCKonfiguratorGUI:
                 )
                 ablage_result["performed"] = True
 
-            source_dir = self.app_dir / "data" / "Datei-Vorlagen"
+            data_dir = self._get_template_data_dir()
+            source_dir = data_dir / "Datei-Vorlagen"
             result = self.file_sync.sync_directories(
                 source_dir,
                 target_dir,
                 confirm_overwrite=self._confirm_template_overwrite,
+                updates_path=data_dir / "Aktualisierungen",
+                confirm_delete=self._confirm_template_deletion,
             )
             result["ablage"] = ablage_result
             if not result.get("success"):
@@ -1338,6 +1346,35 @@ class PCKonfiguratorGUI:
             self.logger.error("Datei-Vorlagen-Synchronisation fehlgeschlagen: %s", exc, exc_info=True)
             error_text = describe_filesystem_error(exc) if isinstance(exc, OSError) else str(exc)
             return {"success": False, "error": error_text}
+
+    def _confirm_template_deletion(self, source_file: Path, target_file: Path) -> bool:
+        """Fragt auf dem UI-Thread nach, bevor eine geänderte Vorlage gelöscht wird."""
+        decision = {}
+        completed = threading.Event()
+
+        def ask():
+            try:
+                decision["confirmed"] = messagebox.askyesno(
+                    "Datei-Vorlage löschen?",
+                    "Diese veraltete Vorlage ist zum Entfernen vorgemerkt, "
+                    "unterscheidet sich aber von der ursprünglichen Datei.\n\n"
+                    f"Datei: {target_file}\n\n"
+                    "Soll die vorhandene Datei unwiderruflich gelöscht werden?\n\n"
+                    "Ja: Datei löschen\n"
+                    "Nein: Datei beibehalten",
+                    icon="question",
+                    parent=self.root,
+                )
+            except Exception as exc:
+                decision["error"] = exc
+            finally:
+                completed.set()
+
+        self.root.after(0, ask)
+        completed.wait()
+        if "error" in decision:
+            raise decision["error"]
+        return bool(decision.get("confirmed", False))
 
     def _confirm_template_overwrite(self, source_file: Path, target_file: Path) -> bool:
         """Fragt auf dem UI-Thread nach, bevor eine abweichende Vorlage ersetzt wird."""

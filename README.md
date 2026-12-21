@@ -104,8 +104,17 @@ oder Titel bleiben unverändert.
 ### Datei-Vorlagen-Bibliothek
 
 - Bei jedem Lauf wird die mitgelieferte Vorlagenbibliothek (`data/Datei-Vorlagen`)
-  automatisch mit dem Zielordner abgeglichen. Fehlende und gegenüber dem Ziel
-  neuere Quelldateien werden kopiert; neuere Zieldateien bleiben erhalten.
+  automatisch mit dem Zielordner abgeglichen. Fehlende Dateien werden kopiert;
+  vor dem Überschreiben abweichender Dateien wird nachgefragt.
+- Veraltete Vorlagen können aus dem Ziel entfernt werden: Dazu wird die
+  ursprüngliche Datei mit unverändertem Inhalt und gleichem relativen Pfad von
+  `data/Datei-Vorlagen` nach `data/Aktualisierungen` verschoben. Beim nächsten
+  Abgleich wird die entsprechende Zieldatei gelöscht, wenn ihr Inhalt identisch
+  ist. Bei Abweichungen entscheidet der Anwender; die Löschung ist unwiderruflich.
+  Andere Dateien und Ordner bleiben erhalten. Die Löschvorgabe muss für spätere
+  Aktualisierungen erhalten bleiben, damit auch länger nicht aktualisierte
+  Installationen berücksichtigt werden. Abgelehnte Löschungen werden beim
+  nächsten Abgleich erneut angeboten.
 - Nach erfolgreichem Abgleich wird im persönlichen Dokumente-Ordner unter
   `Meine Datenquellen` eine Windows-Verknüpfung zu
   `Datei-Vorlagen\Duisdorfer BüroKonzept KG\Datenquellen\Kontaktdaten DBK.xlsx`
