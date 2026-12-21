@@ -1,0 +1,50 @@
+"""Verknüpfung zur gemeinsamen Serienbrief-Datenquelle einrichten."""
+
+from __future__ import annotations
+
+import logging
+import sys
+from pathlib import Path
+
+from user_paths import get_documents_directory
+
+
+def sync_contact_data_shortcut(templates_dir: Path) -> dict:
+    """Erstellt bzw. aktualisiert die Verknüpfung im persönlichen Datenquellenordner."""
+    try:
+        if sys.platform != "win32":
+            raise OSError("Die Datenquellen-Verknüpfung kann nur unter Windows erstellt werden.")
+
+        target = (
+            Path(templates_dir) / "Duisdorfer BüroKonzept KG"
+            / "Datenquellen" / "Kontaktdaten DBK.xlsx"
+        )
+        if not target.is_file():
+            raise FileNotFoundError(f"Datenquelle nicht gefunden: {target}")
+
+        documents = get_documents_directory()
+        german_folder = documents / "Meine Datenquellen"
+        english_folder = documents / "My Data Sources"
+        folder = german_folder if german_folder.is_dir() or not english_folder.is_dir() else english_folder
+        folder.mkdir(parents=True, exist_ok=True)
+
+        import pythoncom
+        import win32com.client
+
+        pythoncom.CoInitialize()
+        try:
+            shortcut = win32com.client.Dispatch("WScript.Shell").CreateShortcut(
+                str(folder / "Kontaktdaten DBK.lnk")
+            )
+            shortcut.TargetPath = str(target)
+            shortcut.WorkingDirectory = str(target.parent)
+            shortcut.Save()
+        finally:
+            pythoncom.CoUninitialize()
+
+        return {"success": True}
+    except Exception as exc:
+        logging.getLogger(__name__).error(
+            "Datenquellen-Verknüpfung konnte nicht eingerichtet werden: %s", exc, exc_info=True
+        )
+        return {"success": False, "error": str(exc)}

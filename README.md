@@ -106,6 +106,11 @@ oder Titel bleiben unverändert.
 - Bei jedem Lauf wird die mitgelieferte Vorlagenbibliothek (`data/Datei-Vorlagen`)
   automatisch mit dem Zielordner abgeglichen. Fehlende und gegenüber dem Ziel
   neuere Quelldateien werden kopiert; neuere Zieldateien bleiben erhalten.
+- Nach erfolgreichem Abgleich wird im persönlichen Dokumente-Ordner unter
+  `Meine Datenquellen` eine Windows-Verknüpfung zu
+  `Datei-Vorlagen\Duisdorfer BüroKonzept KG\Datenquellen\Kontaktdaten DBK.xlsx`
+  angelegt bzw. aktualisiert. Ein vorhandener Ordner `My Data Sources` wird
+  verwendet, wenn `Meine Datenquellen` nicht existiert.
 - Die persönliche Word-Datei `Building Blocks.dotx` wird zusätzlich nach
   `Datei-Vorlagen\Sonstiges\Building Blocks\Building Blocks.dotx` gesichert.
   Vor dem manuellen Editor-Aufruf gewinnt die jeweils neuere Datei; eine neuere

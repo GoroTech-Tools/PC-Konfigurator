@@ -36,6 +36,7 @@ from logger_config import setup_logging
 from registry_gui import RegistryExplanationWindow
 from build_info import BUILD_INFO
 from user_paths import get_documents_directory
+from data_source_shortcut import sync_contact_data_shortcut
 from ui.state_store import GuiStateStore
 from ui.run_controller import ExecutionRunController
 from ui.start_tab import build_start_tab
@@ -1326,6 +1327,7 @@ class PCKonfiguratorGUI:
             result["ablage"] = ablage_result
             if not result.get("success"):
                 return result
+            result["data_source_shortcut"] = sync_contact_data_shortcut(target_dir)
             building_blocks_result = self._sync_building_blocks_backup(office_settings)
             result["building_blocks"] = building_blocks_result
             # Das persönliche Building-Blocks-Backup ist optional. Ein temporärer

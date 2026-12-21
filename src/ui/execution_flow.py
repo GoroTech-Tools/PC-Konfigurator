@@ -85,6 +85,14 @@ def run_full_configuration_flow(
             append_status(f"   ⚠️ Datei-Vorlagen-Synchronisation fehlgeschlagen: {sync_result.get('error', 'Unbekannter Fehler')}\n")
             overall_success = False
 
+        shortcut_result = sync_result.get("data_source_shortcut")
+        if shortcut_result is not None:
+            if shortcut_result.get("success"):
+                append_status("   ✅ Verknüpfung für Kontaktdaten in Meine Datenquellen eingerichtet\n")
+            else:
+                append_status(f"   ⚠️ Datenquellen-Verknüpfung fehlgeschlagen: {shortcut_result.get('error', 'Unbekannter Fehler')}\n")
+                overall_success = False
+
         ablage_result = sync_result.get("ablage", {})
         if ablage_result.get("performed"):
             if ablage_result.get("success"):
@@ -336,6 +344,7 @@ def run_office_configuration_flow(
     try:
         uncritical_error = False
         ablage_failed = False
+        shortcut_failed = False
         office_settings = get_office_settings_from_gui()
 
         advance_step("1. Datei-Vorlagen zurücksetzen (falls aktiviert)...\n")
@@ -360,6 +369,7 @@ def run_office_configuration_flow(
 
         advance_step("2. Datei-Vorlagen-Bibliothek synchronisieren...\n")
         sync_result = sync_file_templates(office_settings)
+        sync_failed = not sync_result.get("success")
         if sync_result.get("success"):
             append_status(f"✅ Datei-Vorlagen synchronisiert: {sync_result.get('message', 'aktuell')}\n")
             building_blocks_sync = sync_result.get("building_blocks", {})
@@ -371,6 +381,13 @@ def run_office_configuration_flow(
                 uncritical_error = True
         else:
             append_status(f"⚠️ Datei-Vorlagen-Synchronisation fehlgeschlagen: {sync_result.get('error', 'Unbekannter Fehler')}\n")
+        shortcut_result = sync_result.get("data_source_shortcut")
+        if shortcut_result is not None:
+            if shortcut_result.get("success"):
+                append_status("✅ Verknüpfung für Kontaktdaten in Meine Datenquellen eingerichtet\n")
+            else:
+                append_status(f"⚠️ Datenquellen-Verknüpfung fehlgeschlagen: {shortcut_result.get('error', 'Unbekannter Fehler')}\n")
+                shortcut_failed = True
         ablage_result = sync_result.get("ablage", {})
         if ablage_result.get("performed"):
             if ablage_result.get("success"):
@@ -456,7 +473,7 @@ def run_office_configuration_flow(
             advance_step("7. Abschluss...\n")
             append_status("Office-Konfiguration abgeschlossen!\n")
             add_registry_restart_notice()
-            finish_progress(success=not ablage_failed, uncritical_error=uncritical_error)
+            finish_progress(success=not (sync_failed or ablage_failed or shortcut_failed), uncritical_error=uncritical_error)
         else:
             append_status(f"Fehler: {result.get('error', 'Unbekannter Fehler')}\n")
             finish_progress(success=False, uncritical_error=uncritical_error)
