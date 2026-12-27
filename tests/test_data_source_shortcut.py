@@ -98,6 +98,29 @@ class ContactDataShortcutTests(unittest.TestCase):
         self.assertIn("Zugriff verweigert", result["error"])
         self.pythoncom.CoUninitialize.assert_called_once_with()
 
+    def test_save_falls_back_to_a_local_temporary_shortcut(self):
+        calls = {"count": 0}
+
+        def create_shortcut(path):
+            shortcut = MagicMock()
+
+            def save():
+                calls["count"] += 1
+                if calls["count"] == 1:
+                    raise OSError("STG_E_LOCKED")
+                pathlib.Path(path).touch()
+
+            shortcut.Save.side_effect = save
+            return shortcut
+
+        self.shell.CreateShortcut.side_effect = create_shortcut
+        result = self.run_sync()
+
+        self.assertTrue(result["success"])
+        self.assertEqual(calls["count"], 2)
+        link = self.documents / "Meine Datenquellen" / "Kontaktdaten DBK.lnk"
+        self.assertTrue(link.is_file())
+
 
 if __name__ == "__main__":
     unittest.main()

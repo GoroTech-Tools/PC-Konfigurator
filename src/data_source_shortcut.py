@@ -6,6 +6,7 @@ import logging
 import sys
 from pathlib import Path
 
+from shortcut_helper import save_shortcut
 from user_paths import get_documents_directory
 
 
@@ -38,12 +39,15 @@ def sync_contact_data_shortcut(templates_dir: Path) -> dict:
 
         pythoncom.CoInitialize()
         try:
-            shortcut = win32com.client.Dispatch("WScript.Shell").CreateShortcut(
-                str(folder / "Kontaktdaten DBK.lnk")
+            shortcut_shell = win32com.client.Dispatch("WScript.Shell")
+            saved, save_error = save_shortcut(
+                shortcut_shell,
+                folder / "Kontaktdaten DBK.lnk",
+                target,
+                target.parent,
             )
-            shortcut.TargetPath = str(target)
-            shortcut.WorkingDirectory = str(target.parent)
-            shortcut.Save()
+            if not saved:
+                raise OSError(save_error or "Verknüpfung konnte nicht gespeichert werden.")
         finally:
             pythoncom.CoUninitialize()
 

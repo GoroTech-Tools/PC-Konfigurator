@@ -7,6 +7,7 @@ import ntpath
 import sys
 from pathlib import Path
 
+from shortcut_helper import save_shortcut
 from user_paths import get_desktop_directory
 
 _QUICK_ACCESS_NAMESPACE = "shell:::{679f85cb-0220-4080-b29b-5540cc05aab6}"
@@ -51,10 +52,14 @@ def sync_custom_quick_access(backup_directory: str | Path) -> tuple[bool, str | 
         for normalized_path, item_path in pinned_paths.items():
             digest = hashlib.sha256(normalized_path.encode("utf-8")).hexdigest()[:12]
             shortcut_path = backup_directory / f"{item_path.name or 'Ordner'}-{digest}.lnk"
-            shortcut = shortcut_shell.CreateShortcut(str(shortcut_path))
-            shortcut.TargetPath = str(item_path)
-            shortcut.WorkingDirectory = str(item_path)
-            shortcut.Save()
+            saved, save_error = save_shortcut(
+                shortcut_shell,
+                shortcut_path,
+                item_path,
+                item_path,
+            )
+            if not saved:
+                return False, save_error
 
         desired_paths = dict(pinned_paths)
         for entry in backup_directory.iterdir():
