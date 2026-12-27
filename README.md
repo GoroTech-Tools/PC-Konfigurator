@@ -125,6 +125,9 @@ oder Titel bleiben unverändert.
 - Bei jedem Lauf wird die mitgelieferte Vorlagenbibliothek (`data/Datei-Vorlagen`)
   automatisch mit dem Zielordner abgeglichen. Fehlende Dateien werden kopiert;
   vor dem Überschreiben abweichender Dateien wird nachgefragt.
+  Vorübergehende Dateisystemfehler werden erneut versucht; bei bestimmten
+  Windows-Dateifehlern kommt Robocopy als Ausweichlösung zum Einsatz.
+  Bleibt ein Kopierfehler bestehen, wird der Abgleich als fehlgeschlagen gemeldet.
 - Veraltete Vorlagen können aus dem Ziel entfernt werden: Dazu wird die
   ursprüngliche Datei mit unverändertem Inhalt nach `data/Aktualisierungen`
   verschoben und mit einem neuen Build veröffentlicht. Liegt sie direkt im

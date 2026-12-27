@@ -16,7 +16,7 @@ import threading
 from datetime import datetime
 
 from security_hints import describe_filesystem_error
-from fs_retry import retry_on_oserror
+from fs_retry import copy_file_with_retry, retry_on_oserror
 
 
 class FileSync:
@@ -79,11 +79,14 @@ class FileSync:
                     source_path, target_path, confirm_overwrite=confirm_overwrite
                 )
 
-            if result.get("success") and retired_files and result.get("errors"):
+            if result.get("success") and result.get("errors"):
+                prefix = (
+                    "Löschvorgaben nicht ausgeführt, da beim Kopieren Fehler auftraten: "
+                    if retired_files else "Datei-Synchronisation unvollständig: "
+                )
                 return {
                     "success": False,
-                    "error": "Löschvorgaben nicht ausgeführt, da beim Kopieren Fehler auftraten: "
-                    + "; ".join(result["errors"]),
+                    "error": prefix + "; ".join(result["errors"]),
                 }
             if result.get("success") and retired_files:
                 deletion = self._delete_retired_templates(
@@ -457,14 +460,16 @@ class FileSync:
                     target_file.parent.mkdir(parents=True, exist_ok=True)
                     
                     if not target_file.exists():
-                        shutil.copy2(source_file, target_file)
+                        copy_file_with_retry(source_file, target_file)
                         copied_files += 1
                         self.logger.debug(f"Kopiert: {rel_path}")
-                    elif not self._files_have_same_content(source_file, target_file):
+                    elif not retry_on_oserror(
+                        lambda: self._files_have_same_content(source_file, target_file)
+                    ):
                         if confirm_overwrite is not None and confirm_overwrite(
                             source_file, target_file
                         ):
-                            shutil.copy2(source_file, target_file)
+                            copy_file_with_retry(source_file, target_file)
                             copied_files += 1
                             self.logger.debug(f"Nach Bestätigung überschrieben: {rel_path}")
                         else:

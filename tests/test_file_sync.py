@@ -1,3 +1,4 @@
+import errno
 import pathlib
 import shutil
 import sys
@@ -9,6 +10,7 @@ from unittest.mock import Mock, patch
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "src"))
 
 from file_sync import FileSync
+import fs_retry
 
 
 class RobocopyCompletenessTests(unittest.TestCase):
@@ -61,6 +63,92 @@ class RobocopyCompletenessTests(unittest.TestCase):
 
 
 class TemplateSyncOverwriteTests(unittest.TestCase):
+    def test_new_file_uses_retry_copy(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = pathlib.Path(temp_dir)
+            source = root / "source"
+            target = root / "target"
+            source.mkdir()
+            (source / "template.xltx").write_bytes(b"new")
+            copy = fs_retry.copy_file_with_retry
+
+            with patch("file_sync.copy_file_with_retry", wraps=copy) as retry_copy:
+                result = FileSync().sync_directories(source, target, confirm_overwrite=lambda *_: True)
+
+            self.assertTrue(result["success"], result)
+            retry_copy.assert_called_once_with(source / "template.xltx", target / "template.xltx")
+            self.assertEqual((target / "template.xltx").read_bytes(), b"new")
+
+    def test_bad_descriptor_uses_windows_fallback_after_confirmation(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = pathlib.Path(temp_dir)
+            source = root / "source"
+            target = root / "OneDrive" / "Dokumente"
+            source.mkdir()
+            target.mkdir(parents=True)
+            source_file = source / "Haushaltsbuch.xltx"
+            target_file = target / source_file.name
+            source_file.write_bytes(b"new")
+            target_file.write_bytes(b"old")
+            prompt = Mock(return_value=True)
+
+            def robocopy(args, **kwargs):
+                pathlib.Path(args[2], args[3]).write_bytes(source_file.read_bytes())
+                return types.SimpleNamespace(returncode=1, stdout="", stderr="")
+
+            with (
+                patch.object(fs_retry.shutil, "copy2", side_effect=OSError(errno.EBADF, "Bad file descriptor")),
+                patch.object(fs_retry.sys, "platform", "win32"),
+                patch.object(fs_retry.subprocess, "run", side_effect=robocopy) as run_robocopy,
+            ):
+                result = FileSync().sync_directories(source, target, confirm_overwrite=prompt)
+
+            self.assertTrue(result["success"], result)
+            self.assertEqual(target_file.read_bytes(), b"new")
+            prompt.assert_called_once_with(source_file, target_file)
+            run_robocopy.assert_called_once()
+
+    def test_failed_fallback_is_reported_without_retired_files(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = pathlib.Path(temp_dir)
+            source = root / "source"
+            target = root / "target"
+            source.mkdir()
+            target.mkdir()
+            (source / "template.xltx").write_bytes(b"new")
+            target_file = target / "template.xltx"
+            target_file.write_bytes(b"old")
+
+            with (
+                patch.object(fs_retry.shutil, "copy2", side_effect=OSError(errno.EBADF, "Bad file descriptor")),
+                patch.object(fs_retry.sys, "platform", "win32"),
+                patch.object(fs_retry.subprocess, "run", return_value=types.SimpleNamespace(returncode=0, stdout="", stderr="")),
+                patch.object(fs_retry.time, "sleep"),
+            ):
+                result = FileSync().sync_directories(source, target, confirm_overwrite=lambda *_: True)
+
+            self.assertFalse(result["success"])
+            self.assertIn("template.xltx", result["error"])
+            self.assertEqual(target_file.read_bytes(), b"old")
+
+    def test_retries_transient_comparison_error(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = pathlib.Path(temp_dir)
+            source = root / "source"
+            target = root / "target"
+            source.mkdir()
+            target.mkdir()
+            (source / "template.xltx").write_bytes(b"same")
+            (target / "template.xltx").write_bytes(b"same")
+            sync = FileSync()
+            with (
+                patch.object(sync, "_files_have_same_content", side_effect=[OSError(errno.EBADF, "Bad file descriptor"), True]) as mock_compare,
+                patch.object(fs_retry.time, "sleep"),
+            ):
+                result = sync.sync_directories(source, target, confirm_overwrite=lambda *_: True)
+            self.assertTrue(result["success"], result)
+            self.assertEqual(mock_compare.call_count, 2)
+
     def test_prompts_for_same_size_content_changes_and_respects_no(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = pathlib.Path(temp_dir)

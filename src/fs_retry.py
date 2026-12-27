@@ -74,6 +74,14 @@ def copy_file_with_retry(source: Path, destination: Path) -> None:
                         detail or f"Robocopy failed with exit code {result.returncode}",
                         str(destination),
                     )
+                with source.open("rb") as source_file, destination.open("rb") as destination_file:
+                    while True:
+                        source_chunk = source_file.read(1024 * 1024)
+                        destination_chunk = destination_file.read(1024 * 1024)
+                        if source_chunk != destination_chunk:
+                            raise OSError(errno.EIO, "Robocopy did not copy the complete file", str(destination))
+                        if not source_chunk:
+                            break
             else:
                 with source.open("rb") as source_file, destination.open("wb") as destination_file:
                     shutil.copyfileobj(source_file, destination_file)
