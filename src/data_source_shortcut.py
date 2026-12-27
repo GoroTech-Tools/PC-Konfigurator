@@ -18,14 +18,19 @@ def sync_contact_data_shortcut(templates_dir: Path) -> dict:
         target = (
             Path(templates_dir) / "Duisdorfer BüroKonzept KG"
             / "Datenquellen" / "Kontaktdaten DBK.xlsx"
-        )
+        ).resolve()
         if not target.is_file():
             raise FileNotFoundError(f"Datenquelle nicht gefunden: {target}")
 
         documents = get_documents_directory()
         german_folder = documents / "Meine Datenquellen"
         english_folder = documents / "My Data Sources"
-        folder = german_folder if german_folder.is_dir() or not english_folder.is_dir() else english_folder
+        if german_folder.is_dir():
+            folder = german_folder
+        elif english_folder.is_dir():
+            folder = english_folder
+        else:
+            folder = german_folder
         folder.mkdir(parents=True, exist_ok=True)
 
         import pythoncom

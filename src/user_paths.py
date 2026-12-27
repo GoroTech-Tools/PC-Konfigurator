@@ -29,6 +29,23 @@ def get_documents_directory() -> Path:
         except (OSError, ImportError):
             pass
 
+        try:
+            import win32com.client
+
+            shell = win32com.client.Dispatch("WScript.Shell")
+            special_folder = Path(shell.SpecialFolders("MyDocuments")).expanduser()
+            if special_folder.is_absolute():
+                return special_folder
+        except (OSError, ImportError):
+            pass
+        except Exception:
+            pass
+
+    for documents_name in ("Dokumente", "Documents"):
+        candidate = Path.home() / documents_name
+        if candidate.is_dir():
+            return candidate
+
     return Path.home() / "Dokumente"
 
 

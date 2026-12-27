@@ -1,3 +1,4 @@
+import os
 import pathlib
 import sys
 import tempfile
@@ -76,6 +77,19 @@ class ContactDataShortcutTests(unittest.TestCase):
         self.assertIn("Datenquelle nicht gefunden", result["error"])
         self.shell.CreateShortcut.assert_not_called()
         self.assertFalse(self.documents.exists())
+
+    def test_relative_template_target_is_saved_as_absolute_path(self):
+        relative_templates = pathlib.Path(os.path.relpath(self.templates))
+        with (
+            patch.object(data_source_shortcut.sys, "platform", "win32"),
+            patch.object(data_source_shortcut, "get_documents_directory", return_value=self.documents),
+            patch.dict(sys.modules, self.modules),
+        ):
+            result = data_source_shortcut.sync_contact_data_shortcut(relative_templates)
+
+        self.assertTrue(result["success"])
+        self.assertTrue(pathlib.Path(self.shortcut.TargetPath).is_absolute())
+        self.assertEqual(pathlib.Path(self.shortcut.TargetPath), self.target.resolve())
 
     def test_save_failure_is_reported_and_com_is_released(self):
         self.shortcut.Save.side_effect = OSError("Zugriff verweigert")
