@@ -1,5 +1,7 @@
 import pathlib
+import logging
 import sys
+import threading
 import types
 import unittest
 from unittest.mock import MagicMock, patch
@@ -143,6 +145,68 @@ class FinishExecutionProgressTests(unittest.TestCase):
 
         self.assertEqual(state_label.values["text"], "Mit Fehlern beendet")
         self.assertEqual(state_label.values["text_color"], "error")
+
+
+class ExecutionLogTests(unittest.TestCase):
+    def setUp(self):
+        self.callbacks = []
+        self.textbox = MagicMock()
+        self.controller = ExecutionRunController(
+            lambda callback: callback(),
+            MagicMock(),
+            MagicMock(),
+            MagicMock(),
+            self.textbox,
+            schedule_poll=lambda delay, callback: self.callbacks.append(callback),
+        )
+        self.controller.reset("full", "Start\n")
+        self.logger = logging.getLogger("test.execution_log")
+        self.old_level = self.logger.level
+        self.logger.setLevel(logging.INFO)
+        self.addCleanup(self.logger.setLevel, self.old_level)
+        self.addCleanup(self.controller.stop_log_capture)
+
+    def test_worker_logs_are_displayed_and_saved_in_order(self):
+        self.controller.start_log_capture()
+        self.controller.append_status("Schritt\n")
+        self.logger.info("Datei kopiert")
+        self.logger.warning("Hinweis")
+        self.controller.append_status("Fertig\n")
+        self.callbacks.pop(0)()
+
+        text = self.controller.get_log_text()
+        self.assertRegex(text, r"Schritt\n\d\d:\d\d:\d\d \[INFO\] test.execution_log - Datei kopiert\n")
+        self.assertIn("[WARNING] test.execution_log - Hinweis\nFertig", text)
+        displayed = "".join(call.args[1] for call in self.textbox.insert.call_args_list)
+        self.assertIn("Datei kopiert", displayed)
+        self.controller.finish(success=True)
+        self.logger.info("Nach dem Lauf")
+        self.assertNotIn("Nach dem Lauf", self.controller.get_log_text())
+
+    def test_other_threads_are_not_captured_and_finish_flushes_pending_output(self):
+        self.controller.start_log_capture()
+        other = threading.Thread(target=lambda: self.logger.warning("Anderer Thread"))
+        other.start()
+        other.join()
+        self.logger.error("Lauffehler")
+        self.controller.finish(success=False)
+        self.assertIn("Lauffehler", self.controller.get_log_text())
+        self.assertNotIn("Anderer Thread", self.controller.get_log_text())
+        displayed = "".join(call.args[1] for call in self.textbox.insert.call_args_list)
+        self.assertIn("Lauffehler", displayed)
+        self.callbacks.pop(0)()
+        self.assertFalse(self.callbacks)
+
+    def test_rebuilding_tab_preserves_log_and_pending_messages(self):
+        self.controller.start_log_capture()
+        self.logger.info("Vor Umbau")
+        replacement = MagicMock()
+        self.controller.rebind_widgets(MagicMock(), MagicMock(), MagicMock(), replacement)
+        self.logger.info("Nach Umbau")
+        self.callbacks.pop(0)()
+        displayed = "".join(call.args[1] for call in replacement.insert.call_args_list)
+        self.assertEqual(displayed.count("Vor Umbau"), 1)
+        self.assertEqual(displayed.count("Nach Umbau"), 1)
 
 
 if __name__ == "__main__":

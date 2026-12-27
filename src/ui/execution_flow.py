@@ -120,7 +120,7 @@ def run_full_configuration_flow(
                 f"   Warnung: Font-Installation fehlgeschlagen ({font_result.get('error', 'Unbekannter Fehler')})\n"
             )
 
-        advance_step("5. Edge-Profile und E-Mail-Signaturen wiederherstellen...")
+        advance_step("5. Edge-Profile und E-Mail-Signaturen wiederherstellen...\n")
         root_update()
         if office_settings.get("enable_edge_profile_sync"):
             edge_restore = edge_profile_manager.restore(office_settings)
@@ -297,7 +297,7 @@ def run_full_configuration_flow(
             append_status(f"   ❌ Template-Fehler: {template_error}\n")
             overall_success = False
 
-        advance_step("8. Edge-Profile und E-Mail-Signaturen sichern/aktualisieren...")
+        advance_step("8. Edge-Profile und E-Mail-Signaturen sichern/aktualisieren...\n")
         root_update()
         if office_settings.get("enable_edge_profile_sync"):
             edge_backup = edge_profile_manager.backup(office_settings)
@@ -416,7 +416,7 @@ def run_office_configuration_flow(
             )
         root_update()
 
-        advance_step("4. Edge-Profile und E-Mail-Signaturen wiederherstellen...")
+        advance_step("4. Edge-Profile und E-Mail-Signaturen wiederherstellen...\n")
         if office_settings.get("enable_edge_profile_sync"):
             edge_restore = edge_profile_manager.restore(office_settings)
             if edge_restore.get("restored"):
@@ -453,7 +453,7 @@ def run_office_configuration_flow(
                 append_status(f"⚠️ Outlook-Template-Schritt: {result['outlook_warning']}\n")
             else:
                 append_status("✅ Outlook-Template-Schritt: Kopie und Synchronisation abgeschlossen\n")
-            advance_step("6. Edge-Profile und E-Mail-Signaturen sichern/aktualisieren...")
+            advance_step("6. Edge-Profile und E-Mail-Signaturen sichern/aktualisieren...\n")
             if office_settings.get("enable_edge_profile_sync"):
                 edge_backup = edge_profile_manager.backup(office_settings)
                 if edge_backup.get("backed_up"):

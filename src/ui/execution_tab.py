@@ -109,7 +109,7 @@ def build_execution_tab(
     _status_card, status_body = create_section_card(
         page,
         title="Status und Fortschritt",
-        description="Der Laufstatus und die Detailmeldungen werden hier live aktualisiert.",
+        description="Laufstatus und Protokollmeldungen werden hier live angezeigt und für den letzten Lauf gespeichert.",
     )
 
     ctk.CTkLabel(

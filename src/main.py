@@ -724,27 +724,6 @@ class PCKonfiguratorGUI:
             except Exception:
                 pass
 
-    def _set_execution_log_visible(self, visible: bool):
-        widget = getattr(self, "execution_status", None)
-        if widget is None:
-            return
-
-        try:
-            is_mapped = bool(widget.winfo_manager())
-        except Exception:
-            is_mapped = False
-
-        if visible and not is_mapped:
-            try:
-                widget.pack(fill="both", expand=True, padx=20, pady=(0, 15))
-            except Exception:
-                pass
-        elif not visible and is_mapped:
-            try:
-                widget.pack_forget()
-            except Exception:
-                pass
-
     def apply_ui_mode(self):
         """Wendet den aktiven Bedienmodus (Einfach/Erweitert) auf die GUI an."""
         advanced_mode = self._is_advanced_mode()
@@ -759,7 +738,6 @@ class PCKonfiguratorGUI:
         self.create_start_tab()
         self.create_configuration_tab()
         self.create_execution_tab()
-        self._set_execution_log_visible(advanced_mode)
         self.add_tools_menu()
         self._enforce_tab_header_widths()
     
@@ -1096,14 +1074,23 @@ class PCKonfiguratorGUI:
         # Legacy-Kompatibilität: ältere Methoden schreiben auf status_text
         self.status_text = self.execution_status
 
-        self.run_controller = ExecutionRunController(
-            run_on_ui=self._run_on_ui,
-            state_label=self.execution_state_label,
-            progress_bar=self.execution_progress,
-            steps_label=self.execution_steps_label,
-            status_textbox=self.execution_status,
-        )
-        self.run_controller.preview(mode="full")
+        if self.run_controller:
+            self.run_controller.rebind_widgets(
+                self.execution_state_label,
+                self.execution_progress,
+                self.execution_steps_label,
+                self.execution_status,
+            )
+        else:
+            self.run_controller = ExecutionRunController(
+                run_on_ui=self._run_on_ui,
+                state_label=self.execution_state_label,
+                progress_bar=self.execution_progress,
+                steps_label=self.execution_steps_label,
+                status_textbox=self.execution_status,
+                schedule_poll=self.root.after,
+            )
+            self.run_controller.preview(mode="full")
         
     def execute_all_configurations(self):
         """Alle Konfigurationen ausführen"""
@@ -1180,7 +1167,10 @@ class PCKonfiguratorGUI:
     
     def _run_full_configuration(self):
         """Vollständige Konfiguration in separatem Thread"""
+        controller = self.run_controller
         try:
+            if controller:
+                controller.start_log_capture()
             run_full_configuration_flow(
                 root_update=self.root.update,
                 system_checker=self.system_checker,
@@ -1202,11 +1192,16 @@ class PCKonfiguratorGUI:
                 finish_progress=self._finish_execution_progress,
             )
         finally:
+            if controller:
+                controller.stop_log_capture()
             self._execution_lock.release()
     
     def _run_office_configuration(self):
         """Nur Office-Konfiguration in separatem Thread"""
+        controller = self.run_controller
         try:
+            if controller:
+                controller.start_log_capture()
             run_office_configuration_flow(
                 root_update=self.root.update,
                 install_all_fonts=self._install_all_fonts,
@@ -1221,6 +1216,8 @@ class PCKonfiguratorGUI:
                 finish_progress=self._finish_execution_progress,
             )
         finally:
+            if controller:
+                controller.stop_log_capture()
             self._execution_lock.release()
 
     def _add_registry_restart_notice(self):

@@ -127,6 +127,10 @@ Warnung angezeigt; die übrige Konfiguration läuft weiter.
 
 Im Laufstatus werden die Wiederherstellung sowie die Sicherung/Aktualisierung
 von Edge-Profilen und E-Mail-Signaturen als eigene Schritte angezeigt.
+Darunter erscheinen während des Laufs zusätzlich die Protokollmeldungen mit
+Uhrzeit, Meldungsstufe und Herkunft. Sie werden zusammen mit dem Laufstatus
+im Laufprotokoll im Ordner `logs` gespeichert. Die Meldungen können lokale
+Dateipfade enthalten.
 
 ### Building Blocks manuell bearbeiten
 
